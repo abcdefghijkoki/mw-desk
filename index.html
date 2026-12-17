@@ -82,10 +82,6 @@ main{flex:1;padding:16px;display:flex;flex-direction:column;gap:20px}
 .btn2{height:50px;border-radius:14px;border:0;background:var(--fill);font-size:17px;font-weight:500;width:100%;color:var(--tint)}
 .note{font-size:13px;color:var(--sub);text-align:center}
 .err{color:var(--red);font-size:13px}
-#demobar{position:fixed;top:max(8px,env(safe-area-inset-top));left:50%;transform:translateX(-50%);z-index:10;display:flex;align-items:center;gap:10px;padding:6px 6px 6px 14px;border-radius:999px;background:var(--orange);color:#fff;font-size:13px;box-shadow:0 6px 20px rgba(0,0,0,.2);white-space:nowrap}
-#demobar span{opacity:.9}#demobar button{border:0;border-radius:999px;background:rgba(255,255,255,.25);color:#fff;font-size:13px;font-weight:600;padding:5px 12px}
-body:has(#demobar) header,body:has(#demobar) .lt{padding-top:max(48px,calc(env(safe-area-inset-top) + 40px))}
-body:has(#demobar) .bar{margin-top:44px}
 .ver{margin:4px 0 0;text-align:center;font-size:11px;color:var(--ter);letter-spacing:.04em}
 
 /* 入力 */
@@ -120,6 +116,13 @@ select{background-image:linear-gradient(45deg,transparent 50%,var(--sub) 50%),li
 .sw input[type=checkbox]{-webkit-appearance:none;appearance:none;width:51px;height:31px;border-radius:16px;background:var(--fill2);position:relative;flex:none;padding:0;transition:background-color .25s ease;cursor:pointer}
 .sw input[type=checkbox]::after{content:'';position:absolute;left:2px;top:2px;width:27px;height:27px;border-radius:14px;background:#fff;box-shadow:0 2px 6px rgba(0,0,0,.2);transition:transform .25s cubic-bezier(.2,.8,.2,1)}
 .sw input[type=checkbox]:checked{background:var(--green)}.sw input[type=checkbox]:checked::after{transform:translateX(20px)}
+.rk{display:inline-flex;align-items:center;justify-content:center;min-width:26px;height:22px;padding:0 6px;border-radius:7px;font-size:13px;font-weight:800;background:var(--fill);color:var(--sub);flex:none;vertical-align:middle}
+.rkS{background:color-mix(in srgb,var(--red) 16%,transparent);color:var(--ngt)}.rkA{background:color-mix(in srgb,var(--orange) 18%,transparent);color:var(--midt)}.rkB{background:var(--tintbg);color:var(--tint)}.rkC{background:var(--fill);color:var(--sub)}
+.rseg{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}.rseg button{height:58px;border:0;border-radius:12px;background:var(--card);box-shadow:var(--shadow);font-size:20px;font-weight:800;color:var(--sub);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px}
+.rseg button small{font-size:10px;font-weight:500}.rseg button.on{color:#fff}.rseg button.on.S{background:var(--red)}.rseg button.on.A{background:var(--orange)}.rseg button.on.B{background:var(--tint)}.rseg button.on.C{background:#8E8E93}
+.stg{display:flex;gap:6px;overflow-x:auto;padding-bottom:4px}.stg button{flex:none;height:36px;padding:0 14px;border:0;border-radius:999px;background:var(--card);box-shadow:var(--shadow);font-size:14px;color:var(--ink)}.stg button.on{background:var(--tint);color:#fff;font-weight:600}
+details.more{background:var(--card);border-radius:14px;box-shadow:var(--shadow)}details.more summary{padding:14px 16px;font-size:15px;color:var(--tint);cursor:pointer;list-style:none}details.more summary::-webkit-details-marker{display:none}
+details.more[open] summary{border-bottom:.5px solid var(--line)}.morebox{padding:14px 16px;display:flex;flex-direction:column;gap:18px}
 .swatches{display:grid;grid-template-columns:repeat(5,1fr);gap:6px 4px;background:var(--card);border-radius:14px;padding:14px 8px;box-shadow:var(--shadow)}
 .sw-c{border:0;background:none;display:flex;flex-direction:column;align-items:center;gap:6px;padding:2px 0;font-size:11px;color:var(--sub);white-space:nowrap;letter-spacing:-.04em}
 .sw-c i{width:34px;height:34px;border-radius:17px;display:block;box-shadow:inset 0 0 0 1px rgba(0,0,0,.08);transition:box-shadow .2s ease,transform .2s ease}
@@ -173,7 +176,7 @@ main>.item+.item,#list>.item+.item,#llist>.item+.item{margin-top:-10px}
 .up{display:flex;align-items:center;gap:12px;padding:6px 0;font-size:13px}.up img{width:56px;height:40px;object-fit:cover;border-radius:8px;flex:none}
 
 /* ホーム */
-.entry{font:inherit;text-align:left;border:0;border-radius:18px;padding:16px;display:flex;flex-direction:column;align-items:flex-start;gap:2px;background:var(--card);color:var(--ink);box-shadow:var(--shadow);min-height:118px}
+.entry{cursor:pointer;font:inherit;text-align:left;border:0;border-radius:18px;padding:16px;display:flex;flex-direction:column;align-items:flex-start;gap:2px;background:var(--card);color:var(--ink);box-shadow:var(--shadow);min-height:118px}
 .entry svg{width:30px;height:30px;color:var(--tint);margin-bottom:auto}
 .entry b{font-size:17px;font-weight:700;margin-top:10px}.entry small{font-size:13px;color:var(--sub)}
 .entry.main{background:var(--tint);color:#fff}.entry.main svg,.entry.main small{color:rgba(255,255,255,.85)}
@@ -242,7 +245,7 @@ table.t input,table.t select{background:var(--fill)}
 <script>
 // 通信先：Apps Script。画面がGitHub Pagesにあるときは fetch、Apps Script上で開いたときは google.script.run
 // バージョン：直したら上げる（大きな機能追加は 1.x、小さな修正は 1.0.x）
-const VERSION = '2.5.1';
+const VERSION = '2.9.0';
 const ver = () => `<p class="ver">MW Desk v${VERSION}</p>`;
 const API_URL = 'https://mw-desk.miraiway.workers.dev';
 const store = { get: k => { try { return localStorage.getItem(k) || ''; } catch (e) { return ''; } },
@@ -251,7 +254,7 @@ let K = store.get('mw_k');
 const $ = s => document.querySelector(s);
 const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 // Googleのログイン情報は送らない（credentials: 'omit'）。本文はtext/plainで送り、余計な事前確認の通信を起こさない
-const call = (fn, ...a) => window.DEMO ? DEMO.call(fn, a) : window.google && google.script
+const call = (fn, ...a) => window.google && google.script
   ? new Promise((ok, ng) => google.script.run.withSuccessHandler(ok).withFailureHandler(ng)[fn](...a))
   : fetch(API_URL, { method: 'POST', body: JSON.stringify({ fn, args: a }), credentials: 'omit', redirect: 'follow' })
       .catch(() => { throw new Error('通信できませんでした。電波を確認してもう一度お試しください'); })
@@ -399,7 +402,6 @@ const head = (t, s, back) => `<header><button class="icon" aria-label="戻る" o
 // ───── ホーム ─────
 // ───── ログイン（名前を選んで暗証番号。この端末に記憶） ─────
 async function login() {
-  if (window.DEMO) return exitDemo();
   if (K) cclear();
   store.set('mw_k', ''); K = '';
   const code = store.get('mw_c');
@@ -411,7 +413,7 @@ async function login() {
   view(head('MW Desk') + `<main>
     <div class="h2">あなたはどなたですか？</div>
     ${names.map(n => `<button class="item" onclick="pick(this.textContent)">${esc(n)}</button>`).join('')}
-  </main><div class="foot"><button class="btn2" onclick="startDemo()">デモに戻る</button></div>`);
+  </main>`);
 }
 async function pick(name) {
   try {
@@ -426,8 +428,7 @@ function teamCode(msg = '') {
     <div><label for="tc" class="req">チームコード</label><input id="tc" type="password" autocomplete="off" aria-required="true"></div>
     <span class="note" style="text-align:left">この端末では最初の1回だけです。コードはメンバー内で共有されています</span>
     ${msg ? `<span class="err">${esc(msg)}</span>` : ''}
-  </main><div class="foot"><button class="btn" id="go">次へ</button>
-    <button class="btn2" onclick="startDemo()">デモに戻る</button></div>`);
+  </main><div class="foot"><button class="btn" id="go">次へ</button></div>`);
   const go = () => { const v = $('#tc').value.trim(); if (!v) return; store.set('mw_c', v); login(); };
   $('#go').onclick = go;
   $('#tc').onkeydown = e => { if (e.key === 'Enter') go(); };
@@ -455,14 +456,15 @@ function renderHome() {
   const d = new Date();
   view(large('MW Desk', `${d.getMonth() + 1}月${d.getDate()}日 ${'日月火水木金土'[d.getDay()]}曜日`, `<button class="avatar" aria-label="設定（${esc(S.me)}）" onclick="settings()">${esc((S.me || '?')[0])}</button>`) + `<main>
     <div class="row">
-      <button class="entry main" onclick="quick()">${svg(IC.camera, 1.8)}<b>名刺から送る</b><small>1人にすぐお礼メール</small></button>
-      <button class="entry" onclick="newEvent()">${svg(IC.plus, 2)}<b>イベント作成</b><small>まとめて取り込む</small></button>
+      <button class="entry main" onclick="importChooser()">${svg(IC.camera, 1.8)}<b>名刺を取り込む</b><small>撮る・選ぶだけ。名前はあとで</small></button>
+      <button class="entry" onclick="newEvent()">${svg(IC.plus, 2)}<b>イベントを作る</b><small>Slack投稿なども使う</small></button>
+
     </div>
     <div class="row">
       <button class="stat ${sum.drafts ? 'hot' : ''}" onclick="goDrafts()"><span>承認待ち</span><b>${sum.drafts}</b><small>件</small></button>
       <button class="stat ${sum.actions.length ? 'hot' : ''}" onclick="$('#todo') ? $('#todo').scrollIntoView({ behavior: 'smooth', block: 'start' }) : toast('期限が近いものはありません')"><span>期限が近い</span><b>${sum.actions.length}</b><small>件</small></button>
     </div>
-    ${sum.actions.length ? `<section class="todo" id="todo"><h3>次にやること<small>7日以内・期限切れ</small></h3>${sum.actions.map(a => `<div class="titem"><span class="due ${a.late ? 'late' : ''}">${a.late ? '期限切れ' : a.due ? esc(a.due.slice(5).replace('-', '/')) + 'まで' : '期限なし'}</span><span class="tbody" onclick="contact('${a.id}')"><b>${esc(a.next)}</b>${esc(a.company)} ${esc(a.name)}</span><button onclick="actDone('${a.id}')">済にする</button></div>`).join('')}</section>` : ''}
+    ${sum.actions.length ? `<section class="todo" id="todo"><h3>次にやること<small>7日以内・期限切れ</small></h3>${sum.actions.map(a => `<div class="titem"><span class="due ${a.late ? 'late' : ''}">${a.late ? '期限切れ' : a.due ? esc(a.due.slice(5).replace('-', '/')) + 'まで' : '期限なし'}</span><span class="tbody" onclick="contact('${a.id}','home()')"><b>${esc(a.next)}</b>${esc(a.company)} ${esc(a.name)}</span><button onclick="actDone('${a.id}')">済にする</button></div>`).join('')}</section>` : ''}
     <div class="h2">自分のイベント</div>
     ${S.events.filter(e => !e.solo).map(e => `<button class="item" onclick="openEvent('${e.id}')">${esc(e.name)}${sum.draftsBy[e.id] ? ` <span class="tag k">承認待ち ${sum.draftsBy[e.id]}</span>` : ''}<small>${jpDate(e.date)}・${esc(e.members.join('、'))}</small></button>`).join('') || '<p class="note">まだありません</p>'}
     ${S.events.some(e => e.solo) ? `<div class="h2">個別に送った相手</div>
@@ -518,14 +520,20 @@ function renderDash(d) {
 
 // ───── リード管理（パソコン：一覧で直接更新 ／ スマホ：見るだけ） ─────
 const NEXTS = ['アポ打診', '紹介', '資料送付', 'その他', 'なし'];
-const LF = { q: '', by: '', show: 'todo' }; // 絞り込み（画面を移っても覚えておく）
+const RANKS = ['S', 'A', 'B', 'C'], RANKTXT = { S: 'すぐ動く', A: '商談につながりそう', B: '可能性あり', C: '今は薄い' };
+const STAGES = ['名刺交換', 'お礼送信済', 'やり取り中', '商談・面談', '成約', '見送り'];
+const rankTag = r => r ? `<span class="rk rk${r}">${r}</span>` : '<span class="rk">−</span>';
+let CBACK = 'contacts()'; // 相手の詳細から戻る先
+const LF = { q: '', by: '', show: 'all', rank: '', stage: '' }; // 絞り込み（画面を移っても覚えておく）
 function leads() {
   const wide = WIDE();
-  view((wide ? bar('leads') : large('リード', '次にやることの一覧')) + `<main${wide ? ' class="dash"' : ''}>
+  view((wide ? bar('leads') : large('リード', '名刺を交換した相手の管理')) + `<main${wide ? ' class="dash"' : ''}>
     <div style="display:flex;gap:8px;flex-wrap:wrap">
       <input id="lq" type="search" placeholder="社名・氏名・イベントで検索" value="${esc(LF.q)}" aria-label="検索" style="flex:2;min-width:200px">
       <select id="lby" aria-label="担当" style="flex:1;min-width:120px"><option value="">担当：全員</option>${S.members.map(m => `<option ${LF.by === m ? 'selected' : ''}>${esc(m)}</option>`).join('')}</select>
-      <select id="lshow" aria-label="表示" style="flex:1;min-width:140px">${[['todo', '要対応'], ['late', '期限切れ'], ['done', '済'], ['all', 'すべて']].map(([v, t]) => `<option value="${v}" ${LF.show === v ? 'selected' : ''}>${t}</option>`).join('')}</select>
+      <select id="lrank" aria-label="確度" style="flex:1;min-width:110px"><option value="">確度：すべて</option>${RANKS.map(r => `<option value="${r}" ${LF.rank === r ? 'selected' : ''}>確度 ${r}</option>`).join('')}<option value="SA" ${LF.rank === 'SA' ? 'selected' : ''}>確度 S・A</option></select>
+      <select id="lstage" aria-label="ステージ" style="flex:1;min-width:130px"><option value="">ステージ：すべて</option>${STAGES.map(t => `<option ${LF.stage === t ? 'selected' : ''}>${t}</option>`).join('')}</select>
+      <select id="lshow" aria-label="表示" style="flex:1;min-width:140px">${[['all', 'すべての相手'], ['todo', '要対応'], ['late', '期限切れ'], ['done', '済']].map(([v, t]) => `<option value="${v}" ${LF.show === v ? 'selected' : ''}>${t}</option>`).join('')}</select>
     </div>
     <div id="lsum" class="note" style="text-align:left"></div>
     <div id="llist"><p class="note">読み込み中…</p></div></main>${wide ? '' : tabs('leads')}`, wide);
@@ -535,22 +543,28 @@ function leads() {
     if (!$('#llist') || !all) return;
     const w = LF.q.toLowerCase().split(/\s+/).filter(Boolean);
     const late = l => !l.nextDone && l.next !== 'なし' && l.due && l.due < today;
-    const ls = all.filter(l => (!LF.by || l.by === LF.by)
+    const ro = r => r ? RANKS.indexOf(r) : 9;
+    const ls = all.filter(l => (!LF.by || (l.owners || [l.by]).includes(LF.by))
+      && (!LF.rank || (LF.rank === 'SA' ? l.rank === 'S' || l.rank === 'A' : l.rank === LF.rank))
+      && (!LF.stage || l.stage === LF.stage)
       && ({ todo: !l.nextDone && l.next !== 'なし', late: late(l), done: l.nextDone, all: true })[LF.show]
-      && w.every(x => `${l.company} ${l.name} ${l.event} ${l.hot}`.toLowerCase().includes(x)))
-      .sort((a, b) => (a.due || '9').localeCompare(b.due || '9') || b.date.localeCompare(a.date));
-    $('#lsum').textContent = `${ls.length}件（期限切れ ${all.filter(late).length}件）`;
+      && w.every(x => `${l.company} ${l.name} ${l.event} ${l.hot} ${l.memo || ''}`.toLowerCase().includes(x)))
+      .sort((a, b) => ro(a.rank) - ro(b.rank) || (a.due || '9').localeCompare(b.due || '9') || b.date.localeCompare(a.date));
+    const cnt = r => all.filter(l => l.rank === r).length;
+    $('#lsum').textContent = `${ls.length}人　確度 S:${cnt('S')}・A:${cnt('A')}・B:${cnt('B')}・C:${cnt('C')}　期限切れ ${all.filter(late).length}件`;
     const dueTag = l => l.nextDone ? '<span class="pillc gray">済</span>' : late(l) ? `<span class="pillc ng">${esc(l.due.slice(5).replace('-', '/'))} 期限切れ</span>` : l.due ? `<span class="pillc mid">${esc(l.due.slice(5).replace('-', '/'))}まで</span>` : '';
     $('#llist').innerHTML = !ls.length ? '<p class="note">該当するリードはありません</p>' : wide
-      ? `<div class="panel"><table class="t"><tr><th>済</th><th>期限</th><th>次にやること</th><th>相手</th><th>担当</th><th>状態</th><th>区分</th><th>熱い理由</th><th>イベント</th></tr>${ls.map(l => `<tr data-l="${l.id}" style="${l.nextDone ? 'opacity:.5' : ''}">
+      ? `<div class="panel"><table class="t"><tr><th>確度</th><th>相手</th><th>ステージ</th><th>次にやること</th><th>期限</th><th>済</th><th>担当</th><th>状態</th><th>熱い理由</th><th>イベント</th></tr>${ls.map(l => `<tr data-l="${l.id}" style="${l.nextDone ? 'opacity:.5' : ''}">
+          <td><select class="lrank" aria-label="確度" style="height:36px;font-size:15px;font-weight:800;padding:0 26px 0 10px;width:70px"><option value="">−</option>${RANKS.map(r => `<option ${r === l.rank ? 'selected' : ''}>${r}</option>`).join('')}</select></td>
+          <td><a href="#" onclick="contact('${l.id}','leads()');return false" style="color:inherit;text-decoration:none"><b>${esc(l.company || '社名未読取')}</b><br>${esc(l.name)}</a></td>
+          <td><select class="lstage" aria-label="ステージ" style="height:36px;font-size:14px;padding:0 30px 0 10px;min-width:120px">${STAGES.map(t => `<option ${t === l.stage ? 'selected' : ''}>${t}</option>`).join('')}</select></td>
+          <td><select class="lnext" aria-label="次にやること" style="height:36px;font-size:14px;padding:0 30px 0 10px;min-width:110px">${NEXTS.map(n => `<option ${n === l.next ? 'selected' : ''}>${n}</option>`).join('')}</select></td>
+          <td><input type="date" class="ldue" value="${esc(l.due)}" aria-label="期限" style="height:36px;min-width:140px;font-size:14px;padding:0 10px;${late(l) ? 'color:var(--red)' : ''}"></td>
           <td><input type="checkbox" class="ldone" ${l.nextDone ? 'checked' : ''} aria-label="済"></td>
-          <td><input type="date" class="ldue" value="${esc(l.due)}" aria-label="期限" style="height:36px;min-width:150px;font-size:14px;padding:0 10px;${late(l) ? 'color:var(--red)' : ''}"></td>
-          <td><select class="lnext" aria-label="次にやること" style="height:36px;font-size:14px;padding:0 30px 0 10px;min-width:120px">${NEXTS.map(n => `<option ${n === l.next ? 'selected' : ''}>${n}</option>`).join('')}</select></td>
-          <td><a href="#" onclick="contact('${l.id}');return false" style="color:inherit;text-decoration:none"><b>${esc(l.company || '社名未読取')}</b><br>${esc(l.name)}</a></td>
-          <td>${esc(l.by)}</td><td>${STATUS[l.status] || ''}</td><td>${esc(l.target)}</td>
-          <td><input class="lhot" value="${esc(l.hot)}" placeholder="—" aria-label="熱い理由" style="height:36px;min-width:180px;font-size:14px;padding:0 10px"></td>
+          <td>${esc((l.owners || [l.by]).join('、'))}</td><td>${STATUS[l.status] || ''}</td>
+          <td><input class="lhot" value="${esc(l.hot)}" placeholder="—" aria-label="熱い理由" style="height:36px;min-width:160px;font-size:14px;padding:0 10px"></td>
           <td>${esc(l.event)}<br><small class="note">${esc(l.date)}</small></td></tr>`).join('')}</table></div>`
-      : ls.map(l => `<button class="item" onclick="contact('${l.id}')">${esc(l.company || '社名未読取')} ${esc(l.name)} ${dueTag(l)}<small>${esc(l.next)}・担当 ${esc(l.by)}・${esc(l.event)}</small></button>`).join('');
+      : ls.map(l => `<button class="item" onclick="contact('${l.id}','leads()')">${rankTag(l.rank)} ${esc(l.company || '社名未読取')} ${esc(l.name)}<small>${esc(l.stage)}・${esc(l.next)} ${dueTag(l)}　${esc(l.event)}</small></button>`).join('');
     if (!wide) return;
     // その場で更新（押した瞬間に画面へ反映し、保存は裏で）
     const upd = (tr, patch) => {
@@ -563,11 +577,15 @@ function leads() {
       tr.querySelector('.ldue').onchange = e => upd(tr, { due: e.target.value });
       tr.querySelector('.lnext').onchange = e => upd(tr, { next: e.target.value });
       tr.querySelector('.lhot').onchange = e => upd(tr, { hot: e.target.value.trim() });
+      tr.querySelector('.lrank').onchange = e => upd(tr, { rank: e.target.value });
+      tr.querySelector('.lstage').onchange = e => upd(tr, { stage: e.target.value });
     });
   };
   let t; $('#lq').oninput = () => { clearTimeout(t); t = setTimeout(() => { LF.q = $('#lq').value; paint(); }, 200); };
   $('#lby').onchange = () => { LF.by = $('#lby').value; paint(); };
   $('#lshow').onchange = () => { LF.show = $('#lshow').value; paint(); };
+  $('#lrank').onchange = () => { LF.rank = $('#lrank').value; paint(); };
+  $('#lstage').onchange = () => { LF.stage = $('#lstage').value; paint(); };
   paint();
   run('api_leads').then(ls => { all = ls; cset('leads', ls); if (!busy()) paint(); }).catch(e => { if (!all) oops(e, 'leads()'); });
 }
@@ -582,8 +600,8 @@ async function contacts(q = '') {
   const paint = cs => {
       if (!$('#list')) return;
       $('#list').innerHTML = !cs.length ? '<p class="note">見つかりません</p>' : wide
-        ? `<div class="panel"><table class="t"><tr><th>社名</th><th>氏名</th><th>部署</th><th>イベント</th><th>日付</th><th>担当</th><th>メール</th></tr>${cs.map(c => `<tr class="go" onclick="contact('${c.id}')"><td>${esc(c.company || '社名未読取')}</td><td>${esc(c.name)}</td><td>${esc(c.dept)}</td><td>${esc(c.event)}</td><td>${esc(c.date)}</td><td>${esc(c.by)}</td><td><span class="pillc ${{ draft: 'gray', approved: 'mid', sent: 'ok' }[c.status]}">${STATUS[c.status] || ''}</span></td></tr>`).join('')}</table></div>`
-        : cs.map(c => `<button class="item" onclick="contact('${c.id}')">${esc(c.company || '社名未読取')} ${esc(c.name)}<small>${esc(c.event)}（${esc(c.date)}）・担当 ${esc(c.by)}・${STATUS[c.status] || ''}</small></button>`).join('');
+        ? `<div class="panel"><table class="t"><tr><th>社名</th><th>氏名</th><th>部署</th><th>イベント</th><th>日付</th><th>担当</th><th>メール</th></tr>${cs.map(c => `<tr class="go" onclick="contact('${c.id}','contacts()')"><td>${esc(c.company || '社名未読取')}</td><td>${esc(c.name)}</td><td>${esc(c.dept)}</td><td>${esc(c.event)}</td><td>${esc(c.date)}</td><td>${esc(c.by)}</td><td><span class="pillc ${{ draft: 'gray', approved: 'mid', sent: 'ok' }[c.status]}">${STATUS[c.status] || ''}</span></td></tr>`).join('')}</table></div>`
+        : cs.map(c => `<button class="item" onclick="contact('${c.id}','contacts()')">${esc(c.company || '社名未読取')} ${esc(c.name)}<small>${esc(c.event)}（${esc(c.date)}）・担当 ${esc(c.by)}・${STATUS[c.status] || ''}</small></button>`).join('');
   };
   const load = async q => {
     const key = 'contacts:' + q, c = cget(key);
@@ -592,19 +610,57 @@ async function contacts(q = '') {
   };
   load(q);
 }
-function contact(id) {
+function contact(id, back) {
+  if (back) CBACK = back;
   swr('contact:' + id, 'api_contact', [id], renderContact, e => { fail(e); contacts(); });
 }
 function renderContact(c) {
   const row = (k, v) => v ? `<div class="line"><span class="note">${k}</span><span style="text-align:right">${esc(v)}</span></div>` : '';
-  view(head(c.company || '相手', c.name, 'contacts()') + `<main>
+  const M = { rank: c.rank || '', stage: c.stage || '名刺交換' };
+  view(head(c.company || '相手', c.name, CBACK) + `<main>
     ${c.fileKey ? thumb(c, 'cardimg') : ''}
+    <div><div class="h2"><span>確度</span><span id="rktxt">${esc(RANKTXT[M.rank] || '未設定')}</span></div>
+      <div class="rseg" style="margin-top:14px" role="radiogroup" aria-label="確度">${RANKS.map(r => `<button class="${r} ${r === M.rank ? 'on' : ''}" data-r="${r}" role="radio" aria-checked="${r === M.rank}">${r}<small>${RANKTXT[r]}</small></button>`).join('')}</div></div>
+    <div><div class="h2">ステージ</div>
+      <div class="stg" style="margin-top:14px" role="radiogroup" aria-label="ステージ">${STAGES.map(t => `<button class="${t === M.stage ? 'on' : ''}" data-s="${t}" role="radio" aria-checked="${t === M.stage}">${t}</button>`).join('')}</div></div>
+    <div><div class="h2"><span>担当者</span><span>複数選べます</span></div>
+      <div class="pills" style="margin-top:12px" role="group" aria-label="担当者">${S.members.map(n => `<button type="button" class="pill ow ${(c.owners || [c.by]).includes(n) ? 'on' : ''}" data-n="${esc(n)}" aria-pressed="${(c.owners || [c.by]).includes(n)}">${esc(n)}</button>`).join('')}</div></div>
+    <div class="row"><div><label for="cn">次にやること</label><select id="cn">${NEXTS.map(n => `<option ${n === (c.next || 'なし') ? 'selected' : ''}>${n}</option>`).join('')}</select></div>
+      <div><label for="cd">期限</label><input id="cd" type="date" value="${esc(c.due || '')}"></div></div>
+    <div><label for="cm">メモ（この人について）</label><textarea id="cm" placeholder="例）来月の展示会でも会う予定。人事部長に紹介してもらえそう">${esc(c.memo || '')}</textarea></div>
     <div>${row('氏名', c.name)}${row('社名', c.company)}${row('部署', c.dept)}${row('役職', c.title)}${row('メール', c.email)}${row('電話', c.phone)}</div>
-    <div>${row('イベント', `${c.eventName}（${c.eventDate}）`)}${row('担当', c.by)}${row('ターゲット区分', c.target)}${row('深く話せた', c.deep ? 'はい' : '')}${row('事業', c.biz)}${row('連携', c.link)}${row('次にやること', c.next && c.next !== 'なし' ? `${c.next}${c.due ? '・' + c.due : ''}${c.nextDone ? '（済）' : ''}` : '')}${row('メール', { draft: '未承認', approved: '予約済', sent: '送信済' }[c.status])}</div>
-    ${c.met.length ? `<div class="note" style="text-align:left">ほかに会ったイベント：${esc(c.met.join('、'))}</div>` : ''}
-    ${c.note ? `<div><div class="h2">話した内容</div><p style="font-size:14px;line-height:1.7">${esc(c.note)}</p></div>` : ''}
-    ${c.subject ? `<div><div class="h2">送ったメール</div><div class="mail" style="max-height:none">件名：${esc(c.subject)}\n\n${esc(c.body)}</div></div>` : ''}
+    <div>${row('イベント', `${c.eventName || ''}（${c.eventDate || ''}）`)}${row('担当', c.by)}${row('ターゲット区分', c.target)}${row('事業', c.biz)}${row('送信状態', STATUS[c.status])}${row('熱い理由', c.hot)}</div>
+    ${c.met && c.met.length ? `<div class="note" style="text-align:left">ほかに会ったイベント：${esc(c.met.join('、'))}</div>` : ''}
+    ${c.note ? `<div><div class="h2">話した内容（AIの要約）</div><p style="font-size:15px;line-height:1.7;margin:10px 0 0">${esc(c.note)}</p></div>` : ''}
+    ${c.subject ? `<div><div class="h2">${c.status === 'sent' ? '送ったメール' : 'お礼メール（下書き）'}</div><div class="mail" style="max-height:none;-webkit-mask-image:none;mask-image:none;margin-top:10px">件名：${esc(c.subject)}\n\n${esc(c.body)}</div></div>` : ''}
   </main>`);
+  // 押した瞬間に反映し、保存は裏で（一覧の記憶も合わせて直す）
+  const save = patch => {
+    Object.assign(c, patch); cset('contact:' + c.id, c);
+    const ls = cget('leads'); if (ls) { const l = ls.find(x => x.id === c.id); if (l) { Object.assign(l, patch); cset('leads', ls); } }
+    bg(run('api_updateLead', c.id, patch), () => contact(c.id));
+  };
+  document.querySelectorAll('.rseg button').forEach(b => b.onclick = () => {
+    const r = b.dataset.r === M.rank ? '' : b.dataset.r; M.rank = r; haptic();
+    document.querySelectorAll('.rseg button').forEach(x => { x.classList.toggle('on', x.dataset.r === r); x.setAttribute('aria-checked', x.dataset.r === r); });
+    $('#rktxt').textContent = RANKTXT[r] || '未設定';
+    save({ rank: r });
+  });
+  document.querySelectorAll('.stg button').forEach(b => b.onclick = () => {
+    M.stage = b.dataset.s; haptic();
+    document.querySelectorAll('.stg button').forEach(x => { x.classList.toggle('on', x === b); x.setAttribute('aria-checked', x === b); });
+    save({ stage: M.stage });
+  });
+  document.querySelectorAll('.pill.ow').forEach(b => b.onclick = () => {
+    const now = [...document.querySelectorAll('.pill.ow.on')].map(x => x.dataset.n), n = b.dataset.n;
+    const next = now.includes(n) ? now.filter(x => x !== n) : now.concat(n);
+    if (!next.length) return toast('担当者は1人以上必要です');
+    b.classList.toggle('on'); b.setAttribute('aria-pressed', b.classList.contains('on')); haptic();
+    save({ owners: next });
+  });
+  $('#cn').onchange = () => save({ next: $('#cn').value });
+  $('#cd').onchange = () => save({ due: $('#cd').value });
+  $('#cm').onchange = () => save({ memo: $('#cm').value });
 }
 
 // ───── 設定 ─────
@@ -641,8 +697,9 @@ function newEvent() {
   window.F = f;
   const d = new Date(); const iso = new Date(d - d.getTimezoneOffset() * 6e4).toISOString().slice(0, 10);
   view(head('イベント作成', '', 'home()') + `<main>
-    <span class="reqnote"><b>＊</b> は必須</span>
+    <span class="reqnote">名前だけ入れれば始められます</span>
     <div><label for="n" class="req">イベント名</label><input id="n" required aria-required="true" placeholder="外国人雇用セミナー2026"></div>
+    <details class="more"><summary>詳しい設定（任意）：日付・メンバー・熱さ・Slack など</summary><div class="morebox">
     <div class="row"><div><label for="d" class="req">日付</label><input id="d" type="date" value="${iso}"></div><div><label for="fee">参加費</label><input id="fee" placeholder="0円"></div></div>
     <div><span class="lab">参加メンバー</span><div class="pills">${S.members.map(m => `<button type="button" class="pill ${m === S.me ? 'on' : ''}" onclick="F.members=F.members.includes(this.textContent)?F.members.filter(x=>x!==this.textContent):[...F.members,this.textContent];this.classList.toggle('on')">${esc(m)}</button>`).join('')}</div></div>
     <div><span class="lab">熱さ</span><div class="seg">${['S','A','B'].map(h => `<button type="button" class="${h === 'A' ? 'on' : ''}" onclick="F.heat='${h}';[...this.parentNode.children].forEach(b=>b.classList.toggle('on',b===this))">${h}</button>`).join('')}</div></div>
@@ -652,6 +709,7 @@ function newEvent() {
       <label class="sw">Slackに親投稿する<input type="checkbox" checked onchange="F.slack=this.checked"></label>
       <label class="sw">速報を出す<input type="checkbox" onchange="F.sokuho=this.checked"></label>
       <label class="sw">終了報告をSlackにも投稿する<input type="checkbox" checked onchange="F.slackReport=this.checked"></label></div>
+    </div></details>
   </main><div class="foot"><button class="btn" id="go">作成する</button><span class="note">Driveのフォルダは、承認が終わったあと自動で作ります</span></div>`);
   $('#go').onclick = () => {
     Object.assign(F, { id: uuid(), name: $('#n').value.trim(), date: $('#d').value, fee: $('#fee').value, targets: $('#tg').value, url: $('#url').value.trim() });
@@ -671,6 +729,7 @@ function renderEvent(keepScroll = false) {
   const ev = S.ev, cards = S.contacts, id = ev.id;
   const drafts = cards.filter(c => c.status === 'draft').length;
   view(head(ev.name, jpDate(ev.date), 'home()') + `<main>
+    ${ev.auto ? `<button class="item" onclick="renameEv()" style="background:var(--tintbg);box-shadow:none;color:var(--tint)">✎ イベント名をつける<small>いまは「${esc(ev.name)}」。あとから付けてもOK</small></button>` : ''}
     ${steps(ev, cards)}
     <div class="h2"><span>名刺・写真</span><span>名刺 ${cards.length}・写真 ${ev.photos}</span></div>
     <label class="drop${upBusy(id) ? ' busy' : ''}" for="up" id="dropt">${upLabel(id)}</label>
@@ -681,6 +740,7 @@ function renderEvent(keepScroll = false) {
     <div class="h2">会場メモ</div>
     ${ev.memos.map((m, j) => `<div class="mrow"><button class="mdel" onclick="delMemo(${j})">削除</button><div class="memo" data-j="${j}"><span>${esc(m.t)}</span><div>${esc(m.text)}</div></div></div>`).join('')}
     <div class="add"><input id="memo" placeholder="メモを追加（キーボードのマイクで話せます）"><button id="addm">追加</button></div>
+    ${ev.auto ? '' : `<button class="btn2" onclick="renameEv()" style="font-size:15px">イベント名を変える</button>`}
   </main><div class="foot">
     <span class="note">${drafts ? `未承認 ${drafts}人。会場メモ ${ev.memos.length}件をもとに、残りを話して仕上げます` : '名刺を取り込むと次に進めます'}</span>
     <button class="btn" ${drafts ? '' : 'disabled'} onclick="talk()">まとめて話して仕上げる</button></div>`, false, keepScroll);
@@ -702,6 +762,58 @@ function renderEvent(keepScroll = false) {
   $('#addm').onclick = addMemo;
   $('#memo').onkeydown = e => { if (e.key === 'Enter' && !e.isComposing) addMemo(); };
   $('#up').onchange = e => { const files = [...e.target.files]; e.target.value = ''; if (files.length) enqueue(id, files); };
+}
+
+// ───── 名刺を取り込む（イベントを作らずに始められる） ─────
+// 今日の「〇/〇の名刺」に入れる（なければその場で作る）。名前はあとからいつでも付けられる
+async function importCards(files) {
+  const d = new Date(), iso = new Date(d - d.getTimezoneOffset() * 6e4).toISOString().slice(0, 10);
+  let ev = (S.events || []).find(e => e.auto && e.date === iso && (e.members || []).includes(S.me));
+  if (!ev) {
+    ev = { id: uuid(), name: `${d.getMonth() + 1}/${d.getDate()}の名刺`, date: iso, members: [S.me], heat: 'B', auto: true, slack: false, sokuho: false, slackReport: false, memos: [], photos: 0, reports: {}, folderId: '' };
+    S.events = [ev].concat(S.events || []);
+    CREATING[ev.id] = bg(run('api_createEvent', ev).then(r => { Object.assign(ev, r); cacheEv(); }), () => home());
+    S.ev = ev; S.contacts = []; S.total = 0; renderEvent();
+  } else if (!S.ev || S.ev.id !== ev.id) { S.ev = ev; S.contacts = []; renderEvent(); openEvent(ev.id); }
+  enqueue(ev.id, files);
+}
+// どこに入れるかを選ぶ → 選んだ瞬間に写真選びが開く（項目は写真選びのラベルになっている）
+let IMP = null;
+function importChooser() {
+  const d = new Date(), iso = new Date(d - d.getTimezoneOffset() * 6e4).toISOString().slice(0, 10), near = e => Math.abs(new Date(e.date) - new Date(iso)) <= 30 * 864e5;
+  const mine = (S.events || []).filter(e => !e.solo && near(e)), team = (S.team || []).filter(near);
+  const it = (k, t, sub) => `<label class="item" for="cup" onclick="IMP=${esc(JSON.stringify(k))}" style="cursor:pointer">${t}<small>${sub}</small></label>`;
+  view(head('名刺を取り込む', 'どこに入れますか？', 'home()') + `<main>
+    ${it({ t: 'today' }, '📷 今日の名刺に入れる', 'イベント名はあとで付けられます')}
+    ${mine.length ? `<div class="h2">参加中のイベント</div>${mine.map(e => it({ t: 'ev', id: e.id }, esc(e.name), `${jpDate(e.date)}・${esc(e.members.join('、'))}`)).join('')}` : ''}
+    ${team.length ? `<div class="h2">チームのイベントに参加して追加</div>${team.map(e => it({ t: 'join', id: e.id }, esc(e.name), `${jpDate(e.date)}・作成 ${esc(e.members[0] || '')}　タップで参加`)).join('')}` : ''}
+    <button class="btn2" onclick="newEvent()">＋ 新しいイベントを作る</button>
+    <input id="cup" type="file" accept="image/*,.heic,.heif" multiple style="display:none">
+  </main>`);
+  $('#cup').onchange = e => { const f = [...e.target.files]; e.target.value = ''; if (f.length) doImport(IMP, f); };
+}
+async function doImport(k, files) {
+  if (!k || k.t === 'today') return importCards(files);
+  if (k.t === 'join') { // 参加メンバーに自分を足してから、そのイベントに入れる
+    const t = (S.team || []).find(e => e.id === k.id);
+    const ev = Object.assign({ memos: [], photos: 0, reports: {}, folderId: '' }, t, { members: [...new Set([...(t.members || []), S.me])] });
+    S.team = S.team.filter(e => e.id !== k.id); S.events = [ev].concat(S.events || []);
+    CREATING[ev.id] = bg(run('api_joinEvent', ev.id).then(r => { Object.assign(ev, r); cacheEv(); }), () => home());
+    toast(`「${ev.name}」に参加しました`);
+    k = { t: 'ev', id: ev.id };
+  }
+  const ev = S.events.find(e => e.id === k.id);
+  S.ev = ev; S.contacts = []; renderEvent(); openEvent(ev.id);
+  enqueue(ev.id, files);
+}
+
+// イベント名・日付を変える（「今日の名刺」に名前をつけるときも）
+async function renameEv() {
+  const ev = S.ev, name = prompt('イベント名（例：Tech GALA）', ev.auto ? '' : ev.name);
+  if (name == null || !name.trim()) return;
+  const before = { name: ev.name, auto: ev.auto };
+  ev.name = name.trim(); ev.auto = false; haptic(); cacheEv(); renderEvent(true);
+  bg(ready(ev.id).then(() => run('api_updateSolo', ev.id, { name: ev.name, date: ev.date })), () => { Object.assign(ev, before); renderEvent(true); });
 }
 
 // ───── 名刺から1人に送る（イベント以外の入り口） ─────
@@ -804,7 +916,7 @@ async function upWorker(id) {
       cacheEv(); refreshUp(id, false, u, r);
     } catch (err) { u.st = 'ng'; u.err = err.message || String(err); UPS[id].done++; refreshUp(id, false, u); }
   }
-  if (--UPWORK === 0) { UPLOADING = false; UPS[id] = { total: 0, done: 0 }; const ng = (UPQ[id] || []).length; toast(ng ? `${ng}枚 送れませんでした。行をタップで再送できます` : '取り込みが終わりました', 3000); if (S.ev && S.ev.id === id && !busy()) renderEvent(true); }
+  if (--UPWORK === 0) { UPLOADING = false; UPS[id] = { total: 0, done: 0 }; run('api_organizeSoon').catch(() => {}); const ng = (UPQ[id] || []).length; toast(ng ? `${ng}枚 送れませんでした。行をタップで再送できます` : '取り込みが終わりました', 3000); if (S.ev && S.ev.id === id && !busy()) renderEvent(true); }
 }
 function retryUp(n) {
   const id = S.ev.id, u = (UPQ[id] || []).find(x => x.n === n); if (!u) return;
@@ -981,7 +1093,8 @@ function talk() {
     <div class="chips">${mine.map(c => `<span class="chip">${esc(c.company)} ${esc((c.name || '').split(' ')[0])}</span>`).join('')}</div>
     <textarea id="talk" style="min-height:260px" placeholder="例）ABCの山田さんは外国人採用に困っていて、来週までに資料を送る約束をした。DEFの佐藤さんは挨拶だけ。">${esc((ev.talk || {})[S.me] || '')}</textarea>
     <span class="note">会場メモ ${ev.memos.length}件も一緒に使います</span>
-  </main><div class="foot"><button class="btn" id="go">振り分ける</button></div>`);
+  </main><div class="foot"><button class="btn" id="go">振り分ける</button><button class="btn2" id="skip">話さずに進む（会場メモだけで判断）</button></div>`);
+  $('#skip').onclick = () => { $('#talk').value = ''; $('#skip').remove(); $('#go').click(); };
   $('#go').onclick = async () => {
     $('#go').disabled = true;
     const n = mine.length, steps = [[0, `${n}人の名刺を確認中…`], [1.5, '話した内容を整理中…'], [3.5, 'シーンとテンプレートを選択中…'], [5.5, `${n}人分のメールを作成中…`], [9, '仕上げ中…もう少しです']];
@@ -1009,7 +1122,7 @@ function swipe() {
     <div class="steps"><i style="width:${(i - 1) / all.length * 100}%"></i></div>
     <div class="deck"><article class="card" id="card">
       <div><div class="co">${esc(c.company)}${c.dept ? '・' + esc(c.dept) : ''}${c.title ? '・' + esc(c.title) : ''}</div><div class="nm">${esc(c.name || '（氏名未読取）')} 様</div></div>
-      <div class="tags"><span class="tag k">${esc(SCENE[c.scene])}${c.block ? '・' + esc((BLOCKS[c.scene] || {})[c.block] || '') : ''}</span>
+      <div class="tags">${c.rank ? rankTag(c.rank) : ''}<span class="tag k">${esc(SCENE[c.scene])}${c.block ? '・' + esc((BLOCKS[c.scene] || {})[c.block] || '') : ''}</span>
         ${c.biz && c.biz !== 'なし' ? `<span class="tag">${esc(c.biz)}事業</span>` : ''}${c.deep ? '<span class="tag">深く話せた</span>' : ''}${(c.reunion || []).length ? '<span class="tag">再会</span>' : ''}</div>
       ${c.note ? `<p style="margin:0;font-size:15px;line-height:1.6;color:var(--sub)">${esc(c.note)}</p>` : ''}
       ${c.next && c.next !== 'なし' ? `<div class="kv"><span>次にやること</span><span>${esc(c.next)}${c.due ? '・' + esc(c.due) + 'まで' : ''}</span></div>` : ''}
@@ -1155,25 +1268,7 @@ function cancelC(id) {
   bg(run('api_cancel', id), () => { c.status = 'approved'; });
 }
 
-// ───── デモ版 ─────
-// ログインなしで全機能を試せる。通信先を端末の中の見本（demo.js）に切り替えるだけで、本物のデータには一切触れない
-function startDemo() {
-  sessionStorage.setItem('mw_demo', '1'); sessionStorage.removeItem('mw_member');
-  const sc = document.createElement('script'); sc.src = 'demo.js?v=' + VERSION;
-  sc.onload = () => {
-    K = 'demo-' + Date.now(); // 端末の一時保存も本物とは別にする
-    document.body.insertAdjacentHTML('beforeend', '<div id="demobar" role="status"><b>デモ版</b><span>送信・保存は行われません</span><button onclick="exitDemo()">メンバーログイン</button></div>');
-    home();
-  };
-  sc.onerror = () => { sessionStorage.removeItem('mw_demo'); toast('デモを読み込めませんでした'); };
-  document.head.appendChild(sc);
-}
-function exitDemo() {
-  sessionStorage.removeItem('mw_demo'); sessionStorage.setItem('mw_member', '1');
-  try { Object.keys(localStorage).filter(k => k.startsWith('c:demo')).forEach(k => localStorage.removeItem(k)); } catch (e) {}
-  location.reload();
-}
-try { K || sessionStorage.getItem('mw_member') ? home() : startDemo(); } catch (e) { home(); }
+home();
 </script>
 </body>
 </html>
