@@ -262,9 +262,10 @@ table.t input,table.t select{background:var(--fill)}
 <script>
 // 通信先：Apps Script。画面がGitHub Pagesにあるときは fetch、Apps Script上で開いたときは google.script.run
 // バージョン：直したら上げる（大きな機能追加は 1.x、小さな修正は 1.0.x）
-const VERSION = '2.15.0';
+const VERSION = '2.16.0';
 // 更新履歴（新しい順）。直すたびに VERSION を上げて、ここに1行足す
 const CHANGES = [
+  ['2.16.0', '12/19', 'メールを書くための情報を記録（会った場所・関係性）。足りない情報はAIが質問。リード表にも列を追加'],
   ['2.15.0', '12/19', '「会場メモを相手に反映」ボタン（確度・ステージ・次にやることまで入り、結果を一覧で確認）。会った日・登録日などの日付を管理。リード表に日付の列を追加'],
   ['2.14.0', '12/19', 'その後のやり取りを話して記録（AIが相手ごとに振り分け、ステージ・期限も更新）。登録だけのイベントでも話した内容を振り分け。リード表に「やり取りの記録」'],
   ['2.13.1', '12/19', 'AIリサーチを外して軽く（業種・SNSなどは必要なときにClaudeに頼んで埋める）'],
@@ -599,7 +600,7 @@ function leads() {
       && (!LF.rank || (LF.rank === 'SA' ? l.rank === 'S' || l.rank === 'A' : l.rank === LF.rank))
       && (!LF.stage || l.stage === LF.stage)
       && ({ todo: !l.nextDone && l.next !== 'なし', late: late(l), done: l.nextDone, all: true })[LF.show]
-      && w.every(x => `${l.company} ${l.name} ${l.event} ${l.hot} ${l.memo || ''} ${l.todo || ''} ${l.industry || ''}`.toLowerCase().includes(x)))
+      && w.every(x => `${l.company} ${l.name} ${l.event} ${l.hot} ${l.memo || ''} ${l.todo || ''} ${l.place || ''} ${l.relation || ''} ${l.industry || ''}`.toLowerCase().includes(x)))
       .sort((a, b) => ro(a.rank) - ro(b.rank) || (a.due || '9').localeCompare(b.due || '9') || b.date.localeCompare(a.date));
     const cnt = r => all.filter(l => l.rank === r).length;
     $('#lsum').textContent = !wide ? `${ls.length}人` : `${ls.length}人　確度 S:${cnt('S')}・A:${cnt('A')}・B:${cnt('B')}・C:${cnt('C')}　期限切れ ${all.filter(late).length}件`;
@@ -671,6 +672,10 @@ function renderContact(c) {
       <div><label for="cd">期限</label><input id="cd" type="date" value="${esc(c.due || '')}"></div></div>
     <div><label for="ct">次にやることの内容</label><textarea id="ct" placeholder="例）人事の方への紹介をお願いする。社内起業の件でオンライン面談を打診">${esc(c.todo || '')}</textarea></div>
     ${c.note ? `<div><div class="h2">話した内容（AIの要約）</div><p style="font-size:15px;line-height:1.7;margin:10px 0 0">${esc(c.note)}</p></div>` : ''}
+    <div><div class="h2"><span>出会い・関係性</span><span>メールを書くときに使います</span></div>
+      ${c.ask ? `<div style="background:var(--tintbg);border-radius:14px;padding:12px 14px;margin-top:12px;font-size:15px;line-height:1.6"><b>教えてください</b><br>${esc(c.ask)}<div class="add" style="margin-top:10px"><input id="ca" aria-label="答え" placeholder="答えを話す・書く"><button id="caok">追加</button></div></div>` : ''}
+      <label for="cpl" style="margin-top:12px">会った場所・場面</label><input id="cpl" value="${esc(c.place || '')}" placeholder="例）〇〇のセッション後、STATION Aiのブース">
+      <label for="crl" style="margin-top:12px">関係性</label><textarea id="crl" placeholder="例）登壇後にご挨拶。社内起業の話で意気投合した">${esc(c.relation || '')}</textarea></div>
     <div><label for="cm">メモ（この人について）</label><textarea id="cm" placeholder="例）来月の展示会でも会う予定。人事部長に紹介してもらえそう">${esc(c.memo || '')}</textarea></div>
     <div><div class="h2"><span>やり取りの記録</span><span>${(c.logs || []).length ? `${c.logs.length}件` : ''}</span></div>
       <div class="add" style="margin-top:12px"><input id="lg" placeholder="電話・面談などの内容（キーボードのマイクで話せます）"><button id="lgadd">記録</button></div>
@@ -730,6 +735,9 @@ function renderContact(c) {
   $('#cd').onchange = () => save({ due: $('#cd').value });
   $('#cm').onchange = () => save({ memo: $('#cm').value });
   $('#ct').onchange = () => save({ todo: $('#ct').value });
+  $('#cpl').onchange = () => save({ place: $('#cpl').value });
+  $('#crl').onchange = () => save({ relation: $('#crl').value });
+  if (c.ask) $('#caok').onclick = () => { const t = $('#ca').value.trim(); if (!t) return; haptic(); save({ relation: [$('#crl').value.trim(), t].filter(Boolean).join('\n'), ask: '' }); renderContact(c); };
   $('#cmet').onchange = () => save({ metDate: $('#cmet').value });
 }
 
@@ -853,7 +861,7 @@ async function delLog(cid, at) {
 // 誰に何を入れたかの一覧。押すと相手の画面で直せる
 function sorted(done, back, foot) {
   view(head('反映しました', `${done.length}人`, back) + `<main>
-    ${done.map(d => `<button class="item" data-id="${d.id}">${d.rank ? rankTag(d.rank) + ' ' : ''}${esc(d.name || d.company)}<small>${esc(d.company)}・${esc(d.stage)}${d.next && d.next !== 'なし' ? '・' + esc(d.next) : ''}${d.due ? '（' + esc(d.due.slice(5).replace('-', '/')) + 'まで）' : ''}</small><small style="color:var(--ink);margin-top:6px">${esc(d.log)}</small>${d.todo ? `<small style="color:var(--ink);margin-top:6px"><b>次にやること：</b>${esc(d.todo)}</small>` : ''}</button>`).join('')}
+    ${done.map(d => `<button class="item" data-id="${d.id}">${d.rank ? rankTag(d.rank) + ' ' : ''}${esc(d.name || d.company)}<small>${esc(d.company)}・${esc(d.stage)}${d.next && d.next !== 'なし' ? '・' + esc(d.next) : ''}${d.due ? '（' + esc(d.due.slice(5).replace('-', '/')) + 'まで）' : ''}</small><small style="color:var(--ink);margin-top:6px">${esc(d.log)}</small>${d.relation ? `<small style="color:var(--ink);margin-top:6px"><b>関係性：</b>${esc(d.relation)}</small>` : ''}${d.ask ? `<small style="color:var(--tint);margin-top:6px"><b>教えてください：</b>${esc(d.ask)}</small>` : ''}${d.todo ? `<small style="color:var(--ink);margin-top:6px"><b>次にやること：</b>${esc(d.todo)}</small>` : ''}</button>`).join('')}
     <span class="note">違っていたら、相手を開いて直せます。手で直した内容は、次に反映しても変わりません</span>
   </main><div class="foot">${foot}</div>`);
   document.querySelectorAll('.item[data-id]').forEach(b => b.onclick = () => contact(b.dataset.id, back));
