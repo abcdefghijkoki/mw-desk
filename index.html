@@ -263,9 +263,10 @@ table.t input,table.t select{background:var(--fill)}
 <script>
 // 通信先：Apps Script。画面がGitHub Pagesにあるときは fetch、Apps Script上で開いたときは google.script.run
 // バージョン：直したら上げる（大きな機能追加は 1.x、小さな修正は 1.0.x）
-const VERSION = '2.17.0';
+const VERSION = '2.18.0';
 // 更新履歴（新しい順）。直すたびに VERSION を上げて、ここに1行足す
 const CHANGES = [
+  ['2.18.0', '12/19', '相手の会社名・氏名・メール・電話などを編集。重複した相手を1件に統合（同じ人らしい相手がいれば知らせる）'],
   ['2.17.0', '12/19', '1枚の写真に名刺が何枚か写っていても全員を登録。iPhoneの写真（HEIC）がパソコンでも表示されるように。名刺の画像をタップで拡大。会場メモに書いた人の名前。送れなかったときは理由を表示'],
   ['2.16.0', '12/19', 'メールを書くための情報を記録（会った場所・関係性）。足りない情報はAIが質問。リード表にも列を追加'],
   ['2.15.0', '12/19', '「会場メモを相手に反映」ボタン（確度・ステージ・次にやることまで入り、結果を一覧で確認）。会った日・登録日などの日付を管理。リード表に日付の列を追加'],
@@ -663,7 +664,8 @@ function renderContact(c) {
   const row = (k, v) => v ? `<div class="line"><span class="note">${k}</span><span style="text-align:right">${esc(v)}</span></div>` : '';
   const M = { rank: c.rank || '', stage: c.stage || '名刺交換' };
   view(head(c.company || '相手', c.name, CBACK) + `<main>
-    ${c.fileKey ? `<div>${thumb(c, 'cardimg')}<span class="note" style="display:block;margin-top:6px">タップで拡大</span></div>` : ''}
+    ${c.fileKey ? `<div>${thumb(c, 'cardimg')}${(c.cards || []).map(y => `<div style="margin-top:10px">${thumb(y, 'cardimg')}</div>`).join('')}<span class="note" style="display:block;margin-top:6px">タップで拡大</span></div>` : ''}
+    ${(c.dups || []).map(y => `<button class="item" style="background:var(--tintbg);box-shadow:none" onclick="mergeInto('${c.id}','${y.id}')">同じ人かもしれません：${esc(y.name)}<small>${esc([y.company, y.event].filter(Boolean).join('・'))}</small><small style="color:var(--tint)">押すと1件にまとめられます</small></button>`).join('')}
     ${c.fileKey && c.by === S.me && (!c.company || !c.name) ? `<button class="btn2" id="rrc">AIで名刺を読み取り直す</button>` : ''}
     <div><div class="h2"><span>確度</span><span id="rktxt">${esc(RANKTXT[M.rank] || '未設定')}</span></div>
       <div class="rseg" style="margin-top:14px" role="radiogroup" aria-label="確度">${RANKS.map(r => `<button class="${r} ${r === M.rank ? 'on' : ''}" data-r="${r}" role="radio" aria-checked="${r === M.rank}">${r}<small>${RANKTXT[r]}</small></button>`).join('')}</div></div>
@@ -687,8 +689,8 @@ function renderContact(c) {
       <button class="btn" style="margin-top:12px" onclick="follow('${c.id}')">フォローメールを書く</button>
       ${(c.mails || []).map(y => `<div class="line"><span>${esc(y.subject)}<br><small class="note">${y.status === 'sent' ? '送信済み ' + jpTime(y.sentAt) : y.status === 'cancelled' ? '取り消し' : (y.error ? '⚠ ' + esc(y.error) : sendLabel(y) + ' に送信')}・${esc(y.by)}</small></span>
         ${y.status === 'approved' ? `<button class="btn2" style="width:auto;height:36px;padding:0 12px;font-size:14px;color:var(--red)" onclick="cancelFollow('${y.id}','${c.id}')">取り消す</button>` : ''}</div>`).join('')}</div>
-    <div>${row('氏名', c.name)}${row('会社名', c.company)}${row('部署', c.dept)}${row('役職', c.title)}${row('メール', c.email)}${row('電話（会社）', c.phone)}${row('携帯', c.mobile)}${row('住所', c.address)}</div>
-    ${(() => { const R = c.research || {}, lk = (t, u) => u ? `<a class="line" href="${esc(u)}" target="_blank" rel="noopener" style="text-decoration:none;color:inherit"><span class="note">${t}</span><span style="color:var(--tint);text-align:right;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:65%">${esc(u.replace(/^https?:\/\/(www\.)?/, ''))}</span></a>` : '';
+    <div><div class="h2"><span>基本情報</span><button class="btn2" style="width:auto;height:36px;padding:0 14px;font-size:14px" onclick="editBasic('${c.id}')">編集</button></div><div style="height:10px"></div>${row('氏名', c.name)}${row('会社名', c.company)}${row('部署', c.dept)}${row('役職', c.title)}${row('メール', c.email)}${row('電話（会社）', c.phone)}${row('携帯', c.mobile)}${row('住所', c.address)}</div>
+    ${(() => { const R = c.research || {}, lk = (t, u0, u = u0 && (/^https?:\/\//i.test(u0) ? u0 : 'https://' + u0)) => u ? `<a class="line" href="${esc(u)}" target="_blank" rel="noopener" style="text-decoration:none;color:inherit"><span class="note">${t}</span><span style="color:var(--tint);text-align:right;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:65%">${esc(u.replace(/^https?:\/\/(www\.)?/, ''))}</span></a>` : '';
       const any = R.industry || R.size || R.summary || c.url || Object.keys(R).some(k => /link|^x$|insta|face/i.test(k) && R[k]);
       if (!any) return '';
       return `<div><div class="h2"><span>会社・SNS</span><span>${R.at ? 'AIが調べた情報' : ''}</span></div>
@@ -701,6 +703,7 @@ function renderContact(c) {
     <div>${row('イベント', c.eventName)}${row('担当', c.by)}${row('ターゲット区分', c.target)}${row('事業', c.biz)}${row('送信状態', STATUS[c.status])}${row('熱い理由', c.hot)}</div>
     ${c.met && c.met.length ? `<div class="note" style="text-align:left">ほかに会ったイベント：${esc(c.met.join('、'))}</div>` : ''}
     ${c.subject ? `<div><div class="h2">${c.status === 'sent' ? '送ったメール' : 'お礼メール（下書き）'}</div><div class="mail" style="max-height:none;-webkit-mask-image:none;mask-image:none;margin-top:10px">件名：${esc(c.subject)}\n\n${esc(c.body)}</div></div>` : ''}
+    <button class="btn2" onclick="mergePick('${c.id}')">別の相手と1件にまとめる</button>
     <button class="danger" onclick="delContact('${c.id}', '${esc((c.name || c.company || 'この相手').replace(/'/g, ''))}')">この相手を削除</button>
   </main>`);
   // 押した瞬間に反映し、保存は裏で（一覧の記憶も合わせて直す）
@@ -915,7 +918,7 @@ async function setMode(mode) {
 function sheet(title, msg, label) {
   return new Promise(res => {
     const d = document.createElement('div'); d.className = 'sheet'; d.setAttribute('role', 'dialog'); d.setAttribute('aria-modal', 'true');
-    d.innerHTML = `<div><div class="grp"><div class="msg"><b>${esc(title)}</b>${esc(msg)}</div><button class="x">${esc(label)}</button></div>
+    d.innerHTML = `<div><div class="grp"><div class="msg" style="white-space:pre-line"><b>${esc(title)}</b>${esc(msg)}</div><button class="x">${esc(label)}</button></div>
       <div class="grp"><button class="cancel">キャンセル</button></div></div>`;
     const end = v => { d.remove(); res(v); };
     d.onclick = e => { if (e.target === d) end(false); };
@@ -960,6 +963,46 @@ async function delEvent(id) {
   S.events = (S.events || []).filter(e => e.id !== id); hc(); cdel('leads'); cdel('ev:' + id);
   toast('削除しました'); home();
   bg(run('api_deleteEvent', id), () => { S.events = before; hc(); home(); });
+}
+// 名刺の基本情報を直す
+const BASIC = [['name', '氏名', 'text'], ['company', '会社名', 'text'], ['dept', '部署', 'text'], ['title', '役職', 'text'], ['email', 'メール', 'email'], ['phone', '電話（会社）', 'tel'], ['mobile', '携帯', 'tel'], ['address', '住所', 'text'], ['url', 'Webサイト', 'url']];
+async function editBasic(id) {
+  let c; try { c = await run('api_contact', id); } catch (e) { return fail(e); }
+  view(head('基本情報を編集', c.name || c.company, `contact('${id}')`) + `<main>
+    ${c.fileKey ? thumb(c, 'cardimg') : ''}
+    ${BASIC.map(([f, t, ty]) => `<div><label for="b_${f}">${t}</label><input id="b_${f}" type="${ty}" value="${esc(c[f] || '')}"></div>`).join('')}
+    ${c.status === 'draft' && c.edited ? '<span class="note" style="text-align:left">お礼メールの本文は手で直してあるため、宛名は自動で変わりません</span>' : ''}
+  </main><div class="foot"><button class="btn" id="bsv">保存する</button></div>`);
+  $('#bsv').onclick = async () => {
+    const p = Object.fromEntries(BASIC.map(([f]) => [f, $('#b_' + f).value.trim()]));
+    $('#bsv').disabled = true;
+    try { await run('api_updateLead', id, p); cset('contact:' + id, Object.assign(c, p)); cdel('leads'); haptic(); toast('保存しました'); contact(id); }
+    catch (e) { fail(e); $('#bsv').disabled = false; }
+  };
+}
+
+// 重複した相手を1件にまとめる（いま開いている相手を残す）
+async function mergePick(id) {
+  view(head('まとめる相手を選ぶ', '選んだ相手の情報を足します', `contact('${id}')`) + `<main>
+    <input id="mq" type="search" aria-label="相手を検索" placeholder="名前・会社名で検索">
+    <div id="ml"></div></main>`);
+  let ls = [];
+  const draw = () => {
+    const w = $('#mq').value.trim().toLowerCase().split(/\s+/).filter(Boolean);
+    const hit = ls.filter(l => l.id !== id && w.every(t => `${l.name} ${l.company}`.toLowerCase().includes(t)));
+    $('#ml').innerHTML = hit.slice(0, 50).map(l => `<button class="item" style="margin-bottom:10px" onclick="mergeInto('${id}','${l.id}')">${esc(l.name || '氏名なし')}<small>${esc([l.company || '会社名なし', l.event].filter(Boolean).join('・'))}</small></button>`).join('') || '<span class="note">見つかりません</span>';
+  };
+  $('#mq').oninput = draw;
+  try { ls = await run('api_leads'); if ($('#ml')) draw(); } catch (e) { fail(e); }
+}
+async function mergeInto(id, drop) {
+  let a, b;
+  try { [a, b] = await Promise.all([run('api_contact', id), run('api_contact', drop)]); } catch (e) { return fail(e); }
+  const nm = y => `${y.name || '氏名なし'}（${y.company || '会社名なし'}・${y.eventName || ''}）`;
+  if (!await sheet('この2件を1件にまとめますか？', `残す：${nm(a)}\n足す：${nm(b)}\n\n空欄を埋め、食い違う情報はメモに残します。名刺の画像・記録・送ったメールも引き継ぎます。${b.status === 'draft' ? '足すほうのお礼メールの下書きは消えます。' : ''}元の2件には戻せません。`, '1件にまとめる')) return;
+  toast('まとめています…');
+  try { await run('api_mergeContact', id, drop); ['leads', 'contact:' + id, 'contact:' + drop].forEach(cdel); haptic(); toast('1件にまとめました'); contact(id); }
+  catch (e) { fail(e); }
 }
 async function delContact(id, label) {
   if (!await sheet(`${label} さんを削除しますか？`, '名刺の画像・メモ・メールの履歴も消えます。この操作は取り消せません。', '相手を削除')) return;
