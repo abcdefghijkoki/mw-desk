@@ -262,10 +262,11 @@ table.t input,table.t select{background:var(--fill)}
 <script>
 // 通信先：Apps Script。画面がGitHub Pagesにあるときは fetch、Apps Script上で開いたときは google.script.run
 // バージョン：直したら上げる（大きな機能追加は 1.x、小さな修正は 1.0.x）
-const VERSION = '2.13.0';
+const VERSION = '2.13.1';
 // 更新履歴（新しい順）。直すたびに VERSION を上げて、ここに1行足す
 const CHANGES = [
-  ['2.13.0', '12/19', '「登録だけ／お礼メールも作る」を選べるように。AIが業種・規模・LinkedIn・会社SNSを調べる。携帯・住所・Webも読み取り、リード表を顧客データベースの形に整理'],
+  ['2.13.1', '12/19', 'AIリサーチを外して軽く（業種・SNSなどは必要なときにClaudeに頼んで埋める）'],
+  ['2.13.0', '12/19', '「登録だけ／お礼メールも作る」を選べるように。携帯・住所・Webも読み取り、リード表を顧客データベースの形に整理'],
   ['2.12.1', '12/19', '開始日を前の日に変えると終了日が選べなかったのを修正'],
   ['2.12.0', '12/19', '複数日のイベントに対応（開始日〜終了日）。メールの「本日は／昨日は」も期間に合わせる'],
   ['2.11.0', '12/19', 'イベント・相手を削除できるように（左スワイプ／確認シート）。「リード」と「相手一覧」を「相手」に統合'],
@@ -674,12 +675,11 @@ function renderContact(c) {
     <div>${row('氏名', c.name)}${row('会社名', c.company)}${row('部署', c.dept)}${row('役職', c.title)}${row('メール', c.email)}${row('電話（会社）', c.phone)}${row('携帯', c.mobile)}${row('住所', c.address)}</div>
     ${(() => { const R = c.research || {}, lk = (t, u) => u ? `<a class="line" href="${esc(u)}" target="_blank" rel="noopener" style="text-decoration:none;color:inherit"><span class="note">${t}</span><span style="color:var(--tint);text-align:right;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:65%">${esc(u.replace(/^https?:\/\/(www\.)?/, ''))}</span></a>` : '';
       const any = R.industry || R.size || R.summary || c.url || Object.keys(R).some(k => /link|^x$|insta|face/i.test(k) && R[k]);
+      if (!any) return '';
       return `<div><div class="h2"><span>会社・SNS</span><span>${R.at ? 'AIが調べた情報' : ''}</span></div>
         ${R.summary ? `<p style="font-size:15px;line-height:1.7;margin:10px 0 0">${esc(R.summary)}</p>` : ''}
         <div style="margin-top:10px">${row('業種', R.industry)}${row('規模', R.size)}${lk('Webサイト', c.url || R.web)}${lk('LinkedIn（本人）', R.linkedin)}${lk('LinkedIn（会社）', R.companyLinkedin)}${lk('X', R.x)}${lk('Instagram', R.instagram)}${lk('Facebook', R.facebook)}</div>
-        ${!any && R.at ? '<span class="note" style="text-align:left;display:block">公開情報が見つかりませんでした</span>' : ''}
-        <button class="btn2" id="rsbtn" style="margin-top:10px" onclick="doResearch('${c.id}')">${R.at ? 'もう一度調べる' : 'AIで会社の情報を調べる'}</button>
-        ${R.at ? '<span class="note" style="text-align:left;display:block;margin-top:6px">AIが公開情報から調べたものです。違っていることもあるので、使う前に確かめてください</span>' : ''}</div>`; })()}
+        ${R.at ? '<span class="note" style="text-align:left;display:block;margin-top:6px">AIが公開情報から調べたものです。使う前に確かめてください</span>' : ''}</div>`; })()}
     <div>${row('イベント', `${c.eventName || ''}（${c.eventDate || ''}）`)}${row('担当', c.by)}${row('ターゲット区分', c.target)}${row('事業', c.biz)}${row('送信状態', STATUS[c.status])}${row('熱い理由', c.hot)}</div>
     ${c.met && c.met.length ? `<div class="note" style="text-align:left">ほかに会ったイベント：${esc(c.met.join('、'))}</div>` : ''}
     ${c.note ? `<div><div class="h2">話した内容（AIの要約）</div><p style="font-size:15px;line-height:1.7;margin:10px 0 0">${esc(c.note)}</p></div>` : ''}
@@ -802,7 +802,7 @@ function renderEvent(keepScroll = false) {
     <div class="add"><input id="memo" placeholder="メモを追加（キーボードのマイクで話せます）"><button id="addm">追加</button></div>
     ${ev.auto ? '' : `<button class="btn2" onclick="renameEv()" style="font-size:15px">イベント名を変える</button>`}
     <button class="danger" onclick="delEvent('${ev.id}')">イベントを削除</button>
-  </main>${ev.mode === 'db' ? `<div class="foot"><span class="note">登録だけのイベントです。名刺は Drive とリード表に自動で入り、会社の情報もAIが調べます</span><button class="btn" onclick="leads()">相手の一覧を見る</button></div>` : `<div class="foot">
+  </main>${ev.mode === 'db' ? `<div class="foot"><span class="note">登録だけのイベントです。名刺は Drive とリード表に自動で入ります</span><button class="btn" onclick="leads()">相手の一覧を見る</button></div>` : `<div class="foot">
     <span class="note">${drafts ? `未承認 ${drafts}人。会場メモ ${ev.memos.length}件をもとに、残りを話して仕上げます` : '名刺を取り込むと次に進めます'}</span>
     <button class="btn" ${drafts ? '' : 'disabled'} onclick="talk()">まとめて話して仕上げる</button></div>`}`, false, keepScroll);
   // 左にスワイプで「削除」ボタンを出す（スワイプだけでは消えない）
@@ -825,20 +825,13 @@ function renderEvent(keepScroll = false) {
   $('#up').onchange = e => { const files = [...e.target.files]; e.target.value = ''; if (files.length) enqueue(id, files); };
 }
 
-// ───── モード切替・AIリサーチ ─────
+// ───── モード切替 ─────
 async function setMode(mode) {
   const ev = S.ev; if ((ev.mode || 'mail') === mode) return;
   if (mode === 'db' && S.contacts.some(c => c.status === 'draft') && !await sheet('登録だけに切り替えますか？', '未承認のお礼メールの下書きは使わなくなります（送信済み・予約中のメールはそのままです）。', '切り替える')) return;
   const before = ev.mode; ev.mode = mode; haptic(); renderEvent(true);
   try { const d = await ready(ev.id).then(() => run('api_setMode', ev.id, mode)); Object.assign(S, d); S.ev.mode = mode; cacheEv(); renderEvent(true); }
   catch (e) { ev.mode = before; renderEvent(true); fail(e); }
-}
-let RQ = Promise.resolve();
-const researchSoon = id => { RQ = RQ.then(() => run('api_research', id)).catch(() => {}); };
-async function doResearch(id) {
-  const b = $('#rsbtn'); if (b) { b.disabled = true; b.textContent = '調べています…（30秒ほど）'; }
-  try { const c = await run('api_research', id); cset('contact:' + id, Object.assign(cget('contact:' + id) || {}, c)); contact(id); toast('会社の情報を更新しました'); }
-  catch (e) { fail(e); if (b) { b.disabled = false; b.textContent = 'もう一度調べる'; } }
 }
 
 // ───── 削除（iPhoneの操作と同じ：左にスワイプ → 削除。確認は下から出るシート） ─────
@@ -984,7 +977,7 @@ function importChooser() {
   view(head('名刺を取り込む', 'どこに入れますか？', 'home()') + `<main>
     <div><div class="seg" id="imode" role="radiogroup" aria-label="使い方">
       <button class="${md === 'db' ? 'on' : ''}" data-m="db">登録だけ</button><button class="${md === 'mail' ? 'on' : ''}" data-m="mail">お礼メールも作る</button></div>
-      <span class="note" id="imnote" style="text-align:left;display:block;margin-top:8px">${md === 'db' ? '名刺を読み取って、Drive とリード表に入れます。会社の情報もAIが調べます' : '名刺を読み取ったあと、話した内容からAIがお礼メールを作ります'}</span></div>
+      <span class="note" id="imnote" style="text-align:left;display:block;margin-top:8px">${md === 'db' ? '名刺を読み取って、Drive とリード表に入れます' : '名刺を読み取ったあと、話した内容からAIがお礼メールを作ります'}</span></div>
     ${it({ t: 'today' }, '📷 今日の名刺に入れる', 'イベント名はあとで付けられます')}
     ${mine.length ? `<div class="h2">参加中のイベント</div>${mine.map(e => it({ t: 'ev', id: e.id }, esc(e.name), `${evDate(e)}・${esc(e.members.join('、'))}`)).join('')}` : ''}
     ${team.length ? `<div class="h2">チームのイベントに参加して追加</div>${team.map(e => it({ t: 'join', id: e.id }, esc(e.name), `${evDate(e)}・作成 ${esc(e.members[0] || '')}　タップで参加`)).join('')}` : ''}
@@ -995,7 +988,7 @@ function importChooser() {
   document.querySelectorAll('#imode button').forEach(b => b.onclick = () => {
     store.set('mw_mode', b.dataset.m); haptic();
     document.querySelectorAll('#imode button').forEach(x => x.classList.toggle('on', x === b));
-    $('#imnote').textContent = b.dataset.m === 'db' ? '名刺を読み取って、Drive とリード表に入れます。会社の情報もAIが調べます' : '名刺を読み取ったあと、話した内容からAIがお礼メールを作ります';
+    $('#imnote').textContent = b.dataset.m === 'db' ? '名刺を読み取って、Drive とリード表に入れます' : '名刺を読み取ったあと、話した内容からAIがお礼メールを作ります';
   });
 }
 async function doImport(k, files) {
@@ -1119,7 +1112,7 @@ async function upWorker(id) {
       const r = await run('api_upload', id, img.b64, img.mime);
       UPQ[id] = UPQ[id].filter(x => x !== u); UPS[id].done++; haptic();
       if (r.type === 'photo') { if (S.ev && S.ev.id === id) S.ev.photos++; toast('会場写真として保存しました', 1500); }
-      else { if (S.ev && S.ev.id === id) S.contacts.push(r); if (r.company || r.name) researchSoon(r.id); }
+      else if (S.ev && S.ev.id === id) S.contacts.push(r);
       cacheEv(); refreshUp(id, false, u, r);
     } catch (err) { u.st = 'ng'; u.err = err.message || String(err); UPS[id].done++; refreshUp(id, false, u); }
   }
