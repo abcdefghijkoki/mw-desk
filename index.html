@@ -262,8 +262,30 @@ table.t input,table.t select{background:var(--fill)}
 <script>
 // 通信先：Apps Script。画面がGitHub Pagesにあるときは fetch、Apps Script上で開いたときは google.script.run
 // バージョン：直したら上げる（大きな機能追加は 1.x、小さな修正は 1.0.x）
-const VERSION = '2.11.0';
-const ver = () => `<p class="ver">MW Desk v${VERSION}</p>`;
+const VERSION = '2.12.0';
+// 更新履歴（新しい順）。直すたびに VERSION を上げて、ここに1行足す
+const CHANGES = [
+  ['2.12.0', '12/19', '複数日のイベントに対応（開始日〜終了日）。メールの「本日は／昨日は」も期間に合わせる'],
+  ['2.11.0', '12/19', 'イベント・相手を削除できるように（左スワイプ／確認シート）。「リード」と「相手一覧」を「相手」に統合'],
+  ['2.10.0', '12/17', 'フォローメール（テンプレを選んで自由に直して送る・予約・取り消し）'],
+  ['2.9.0', '12/17', 'デモ画面を削除。開くとメンバーログインに'],
+  ['2.8.0', '12/17', 'チームのイベントに参加して名刺を追加。担当者を複数設定'],
+  ['2.7.0', '12/17', 'イベントを作らずに名刺を取り込める（今日の名刺）'],
+  ['2.6.0', '12/17', '相手ごとに確度（S/A/B/C）・ステージ・メモを管理'],
+  ['2.5.0', '12月', 'デモ版（授業用）'],
+  ['2.4.0', '12月', 'メールの予約送信を取り消せるように'],
+  ['2.3.0', '12月', '「名刺から送る」（イベント以外の入り口）'],
+  ['2.2.0', '12月', '送信タイミング（翌朝6:30／今すぐ／日時指定）'],
+  ['2.1.0', '12月', '戻るボタン・スワイプで戻る、テーマカラー'],
+  ['2.0.0', '11月', 'iPhone純正風のデザインに一新（ダークモード対応）'],
+  ['1.4.0', '11/15', '読み取り中の表示、AIの高速化、パソコンでのリード管理'],
+  ['1.1.0', '11/14', 'パソコンでもスマホ表示'],
+  ['1.0.0', '11/09', '完成（名刺の読み取り・AI振り分け・お礼メール・Drive整理・Slack報告）'],
+];
+const ver = () => `<button class="ver" onclick="changes()" style="border:0;background:none;width:100%;font:inherit;color:var(--sub);font-size:12px">MW Desk v${VERSION}　更新履歴 ›</button>`;
+function changes() {
+  view(head('更新履歴', `いまは v${VERSION}`, 'home()') + `<main><div>${CHANGES.map(([v, d, t]) => `<div class="line" style="align-items:flex-start"><span><b>v${v}</b> <small class="note">${d}</small><br><span style="font-size:15px">${esc(t)}</span></span></div>`).join('')}</div></main>`);
+}
 const API_URL = 'https://mw-desk.miraiway.workers.dev';
 const store = { get: k => { try { return localStorage.getItem(k) || ''; } catch (e) { return ''; } },
   set: (k, v) => { try { v ? localStorage.setItem(k, v) : localStorage.removeItem(k); } catch (e) {} } };
@@ -283,6 +305,8 @@ const S = { me: '', members: [], events: [], ev: null, contacts: [] };
 const SCENE = {'01':'01 挨拶のみ','02':'02 会話','03':'03 関心あり','04':'04 約束あり','05':'05 紹介のお願い'};
 const BLOCKS = {'03':{A:'A 全体',B:'B 人材',C:'C 制作',D:'D 日本語教育',E:'E 協業',F:'F 応援'},'04':{'1':'①資料送付','2':'②日程調整','3':'③ご紹介'},'05':{A:'A 全体',B:'B 人材',C:'C 制作',D:'D 日本語教育',E:'E 協業・拡張'}};
 const needsSched = c => c.scene === '03' || (c.scene === '04' && c.block === '2');
+// 期間の表示（例：12月19日（土）〜21日（月））
+const evDate = e => jpDate(e.date) + (e.dateEnd && e.dateEnd !== e.date ? '〜' + (e.dateEnd.slice(0, 7) === e.date.slice(0, 7) ? jpDate(e.dateEnd).replace(/^\d+月/, '') : jpDate(e.dateEnd)) : '');
 const jpDate = d => { const x = new Date(d + 'T12:00:00'); return `${x.getMonth()+1}月${x.getDate()}日（${'日月火水木金土'[x.getDay()]}）`; };
 let SCR = 0; // 画面を描くたびに増える。古い通信の結果で、もう離れた画面を描き直さないため
 let LASTV = 0, POPPING = false;
@@ -483,9 +507,9 @@ function renderHome() {
     </div>
     ${sum.actions.length ? `<section class="todo" id="todo"><h3>次にやること<small>7日以内・期限切れ</small></h3>${sum.actions.map(a => `<div class="titem"><span class="due ${a.late ? 'late' : ''}">${a.late ? '期限切れ' : a.due ? esc(a.due.slice(5).replace('-', '/')) + 'まで' : '期限なし'}</span><span class="tbody" onclick="contact('${a.id}','home()')"><b>${esc(a.next)}</b>${esc(a.company)} ${esc(a.name)}</span><button onclick="actDone('${a.id}')">済にする</button></div>`).join('')}</section>` : ''}
     <div class="h2">自分のイベント</div>
-    ${S.events.filter(e => !e.solo).map(e => swRow(`<button class="item" onclick="openEvent('${e.id}')">${esc(e.name)}${sum.draftsBy[e.id] ? ` <span class="tag k">承認待ち ${sum.draftsBy[e.id]}</span>` : ''}<small>${jpDate(e.date)}・${esc(e.members.join('、'))}</small></button>`, `delEvent('${e.id}')`)).join('') || '<p class="note">まだありません</p>'}
+    ${S.events.filter(e => !e.solo).map(e => swRow(`<button class="item" onclick="openEvent('${e.id}')">${esc(e.name)}${sum.draftsBy[e.id] ? ` <span class="tag k">承認待ち ${sum.draftsBy[e.id]}</span>` : ''}<small>${evDate(e)}・${esc(e.members.join('、'))}</small></button>`, `delEvent('${e.id}')`)).join('') || '<p class="note">まだありません</p>'}
     ${S.events.some(e => e.solo) ? `<div class="h2">個別に送った相手</div>
-    ${S.events.filter(e => e.solo).slice(0, 8).map(e => swRow(`<button class="item" onclick="openEvent('${e.id}')">${esc(e.who || e.name)}${sum.draftsBy[e.id] ? ` <span class="tag k">承認待ち</span>` : ''}<small>${e.who ? esc(e.name) + '・' : ''}${jpDate(e.date)}</small></button>`, `delEvent('${e.id}')`)).join('')}` : ''}
+    ${S.events.filter(e => e.solo).slice(0, 8).map(e => swRow(`<button class="item" onclick="openEvent('${e.id}')">${esc(e.who || e.name)}${sum.draftsBy[e.id] ? ` <span class="tag k">承認待ち</span>` : ''}<small>${e.who ? esc(e.name) + '・' : ''}${evDate(e)}</small></button>`, `delEvent('${e.id}')`)).join('')}` : ''}
   ${ver()}</main>${tabs('home')}`);
 }
 function actDone(id) {
@@ -718,7 +742,8 @@ function newEvent() {
     <span class="reqnote">名前だけ入れれば始められます</span>
     <div><label for="n" class="req">イベント名</label><input id="n" required aria-required="true" placeholder="外国人雇用セミナー2026"></div>
     <details class="more"><summary>詳しい設定（任意）：日付・メンバー・熱さ・Slack など</summary><div class="morebox">
-    <div class="row"><div><label for="d" class="req">日付</label><input id="d" type="date" value="${iso}"></div><div><label for="fee">参加費</label><input id="fee" placeholder="0円"></div></div>
+    <div class="row"><div><label for="d" class="req">開始日</label><input id="d" type="date" value="${iso}"></div><div><label for="de">終了日<small class="note">（複数日のとき）</small></label><input id="de" type="date" min="${iso}"></div></div>
+    <div class="row"><div><label for="fee">参加費</label><input id="fee" placeholder="0円"></div><div></div></div>
     <div><span class="lab">参加メンバー</span><div class="pills">${S.members.map(m => `<button type="button" class="pill ${m === S.me ? 'on' : ''}" onclick="F.members=F.members.includes(this.textContent)?F.members.filter(x=>x!==this.textContent):[...F.members,this.textContent];this.classList.toggle('on')">${esc(m)}</button>`).join('')}</div></div>
     <div><span class="lab">熱さ</span><div class="seg">${['S','A','B'].map(h => `<button type="button" class="${h === 'A' ? 'on' : ''}" onclick="F.heat='${h}';[...this.parentNode.children].forEach(b=>b.classList.toggle('on',b===this))">${h}</button>`).join('')}</div></div>
     <div><label for="tg">狙いの企業・団体（任意）</label><input id="tg" placeholder="社名をカンマ区切りで"></div>
@@ -730,7 +755,7 @@ function newEvent() {
     </div></details>
   </main><div class="foot"><button class="btn" id="go">作成する</button><span class="note">Driveのフォルダは、承認が終わったあと自動で作ります</span></div>`);
   $('#go').onclick = () => {
-    Object.assign(F, { id: uuid(), name: $('#n').value.trim(), date: $('#d').value, fee: $('#fee').value, targets: $('#tg').value, url: $('#url').value.trim() });
+    Object.assign(F, { id: uuid(), name: $('#n').value.trim(), date: $('#d').value, dateEnd: $('#de').value > $('#d').value ? $('#de').value : '', fee: $('#fee').value, targets: $('#tg').value, url: $('#url').value.trim() });
     if (!F.name || !F.date) return fail(new Error('イベント名と日付を入れてください'));
     S.ev = Object.assign({ memos: [], photos: 0, reports: {}, folderId: '' }, F); S.contacts = []; S.total = 0;
     S.events = [S.ev].concat(S.events || []);
@@ -746,7 +771,7 @@ function openEvent(id) {
 function renderEvent(keepScroll = false) {
   const ev = S.ev, cards = S.contacts, id = ev.id;
   const drafts = cards.filter(c => c.status === 'draft').length;
-  view(head(ev.name, jpDate(ev.date), 'home()') + `<main>
+  view(head(ev.name, evDate(ev), 'home()') + `<main>
     ${ev.auto ? `<button class="item" onclick="renameEv()" style="background:var(--tintbg);box-shadow:none;color:var(--tint)">✎ イベント名をつける<small>いまは「${esc(ev.name)}」。あとから付けてもOK</small></button>` : ''}
     ${steps(ev, cards)}
     <div class="h2"><span>名刺・写真</span><span>名刺 ${cards.length}・写真 ${ev.photos}</span></div>
@@ -919,13 +944,13 @@ async function importCards(files) {
 // どこに入れるかを選ぶ → 選んだ瞬間に写真選びが開く（項目は写真選びのラベルになっている）
 let IMP = null;
 function importChooser() {
-  const d = new Date(), iso = new Date(d - d.getTimezoneOffset() * 6e4).toISOString().slice(0, 10), near = e => Math.abs(new Date(e.date) - new Date(iso)) <= 30 * 864e5;
+  const d = new Date(), iso = new Date(d - d.getTimezoneOffset() * 6e4).toISOString().slice(0, 10), near = e => new Date(iso) - new Date(e.dateEnd || e.date) <= 30 * 864e5 && new Date(e.date) - new Date(iso) <= 30 * 864e5;
   const mine = (S.events || []).filter(e => !e.solo && near(e)), team = (S.team || []).filter(near);
   const it = (k, t, sub) => `<label class="item" for="cup" onclick="IMP=${esc(JSON.stringify(k))}" style="cursor:pointer">${t}<small>${sub}</small></label>`;
   view(head('名刺を取り込む', 'どこに入れますか？', 'home()') + `<main>
     ${it({ t: 'today' }, '📷 今日の名刺に入れる', 'イベント名はあとで付けられます')}
-    ${mine.length ? `<div class="h2">参加中のイベント</div>${mine.map(e => it({ t: 'ev', id: e.id }, esc(e.name), `${jpDate(e.date)}・${esc(e.members.join('、'))}`)).join('')}` : ''}
-    ${team.length ? `<div class="h2">チームのイベントに参加して追加</div>${team.map(e => it({ t: 'join', id: e.id }, esc(e.name), `${jpDate(e.date)}・作成 ${esc(e.members[0] || '')}　タップで参加`)).join('')}` : ''}
+    ${mine.length ? `<div class="h2">参加中のイベント</div>${mine.map(e => it({ t: 'ev', id: e.id }, esc(e.name), `${evDate(e)}・${esc(e.members.join('、'))}`)).join('')}` : ''}
+    ${team.length ? `<div class="h2">チームのイベントに参加して追加</div>${team.map(e => it({ t: 'join', id: e.id }, esc(e.name), `${evDate(e)}・作成 ${esc(e.members[0] || '')}　タップで参加`)).join('')}` : ''}
     <button class="btn2" onclick="newEvent()">＋ 新しいイベントを作る</button>
     <input id="cup" type="file" accept="image/*,.heic,.heif" multiple style="display:none">
   </main>`);
@@ -952,7 +977,7 @@ async function renameEv() {
   if (name == null || !name.trim()) return;
   const before = { name: ev.name, auto: ev.auto };
   ev.name = name.trim(); ev.auto = false; haptic(); cacheEv(); renderEvent(true);
-  bg(ready(ev.id).then(() => run('api_updateSolo', ev.id, { name: ev.name, date: ev.date })), () => { Object.assign(ev, before); renderEvent(true); });
+  bg(ready(ev.id).then(() => run('api_updateSolo', ev.id, { name: ev.name, date: ev.date, dateEnd: ev.dateEnd || '' })), () => { Object.assign(ev, before); renderEvent(true); });
 }
 
 // ───── 名刺から1人に送る（イベント以外の入り口） ─────
