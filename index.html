@@ -263,9 +263,10 @@ table.t input,table.t select{background:var(--fill)}
 <script>
 // 通信先：Apps Script。画面がGitHub Pagesにあるときは fetch、Apps Script上で開いたときは google.script.run
 // バージョン：直したら上げる（大きな機能追加は 1.x、小さな修正は 1.0.x）
-const VERSION = '2.21.0';
+const VERSION = '2.21.1';
 // 更新履歴（新しい順）。直すたびに VERSION を上げて、ここに1行足す
 const CHANGES = [
+  ['2.21.1', '12/19', '「Claudeで仕上げる」で空白のページが開く不具合を修正'],
   ['2.21.0', '12/19', 'メール作成画面から自分のClaudeで仕上げられるように。画面の表記を全面的に見直し'],
   ['2.20.1', '12/19', 'AI用の鍵を貼るときに、空白などが混ざってもつながるように'],
   ['2.20.0', '12/19', '設定に「AIとつなぐ」を追加。AI用の鍵を作って、自分のClaudeに貼るだけでつながる。鍵はいつでも無効にできる'],
@@ -1087,19 +1088,14 @@ async function follow(cid, draftId) {
     const i = $('#fbody').value.indexOf('〇'); if (i >= 0 && !matchMedia('(pointer:coarse)').matches) { $('#fbody').focus(); $('#fbody').setSelectionRange(i, i + 2); }
   };
   // 自分のAIで仕上げる：依頼文を入れて Claude を開く。個人情報はURLに載せず、相手のIDだけを渡す（中身はAIが MW Desk から読む）
-  $('#fai').onclick = async () => {
-    const w = window.open('', '_blank'); // 押した瞬間に開かないと、ブラウザに止められる
-    try {
-      const own = D || F.edited;
-      if (F.edited) { await run('api_saveDraft', cid, { kind: F.kind, subject: $('#fsub').value, body: $('#fbody').value }); cdel('contact:' + cid); cdel('home'); }
-      const q = `MW Desk コネクタを使って、メールを仕上げてください。\n相手のID：${cid}\nテンプレート：${F.kind}\n\n` +
-        (own ? '1. 相手の詳しい情報と、保存済みの私の下書きを読む\n' : '1. 相手の詳しい情報とテンプレートを読む\n') +
-        '2. 足りない情報があれば、書く前に私に質問する\n3. 相手に合わせた件名と本文の案を見せる\n4. 私がOKと言ったら、MW Desk に下書きを保存する（送信は私がします）';
-      const url = 'https://claude.ai/new?q=' + encodeURIComponent(q);
-      try { await navigator.clipboard.writeText(q); } catch (e) {}
-      if (w) { w.opener = null; w.location.href = url; } else location.href = url;
-      toast('Claudeを開きました。依頼文はコピー済みです');
-    } catch (e) { if (w) w.close(); fail(e); }
+  $('#fai').onclick = () => {
+    const q = `MW Desk コネクタを使って、メールを仕上げてください。\n相手のID：${cid}\nテンプレート：${F.kind}\n\n` +
+      (D || F.edited ? '1. 相手の詳しい情報と、保存済みの私の下書きを読む\n' : '1. 相手の詳しい情報とテンプレートを読む\n') +
+      '2. 足りない情報があれば、書く前に私に質問する\n3. 相手に合わせた件名と本文の案を見せる\n4. 私がOKと言ったら、MW Desk に下書きを保存する（送信は私がします）';
+    // コピーや保存を待つとタブが空のまま止まるので、待たずに直接開く
+    if (navigator.clipboard) navigator.clipboard.writeText(q).catch(() => {});
+    if (F.edited) run('api_saveDraft', cid, { kind: F.kind, subject: $('#fsub').value, body: $('#fbody').value }).then(() => { cdel('contact:' + cid); cdel('home'); }, fail);
+    window.open('https://claude.ai/new?q=' + encodeURIComponent(q), '_blank', 'noopener');
   };
   $('#fsub').oninput = $('#fbody').oninput = () => F.edited = true;
   document.querySelectorAll('.stg button').forEach(b => b.onclick = () => {
