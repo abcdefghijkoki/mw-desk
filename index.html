@@ -263,9 +263,10 @@ table.t input,table.t select{background:var(--fill)}
 <script>
 // 通信先：Apps Script。画面がGitHub Pagesにあるときは fetch、Apps Script上で開いたときは google.script.run
 // バージョン：直したら上げる（大きな機能追加は 1.x、小さな修正は 1.0.x）
-const VERSION = '2.18.0';
+const VERSION = '2.19.0';
 // 更新履歴（新しい順）。直すたびに VERSION を上げて、ここに1行足す
 const CHANGES = [
+  ['2.19.0', '12/19', '自分のClaudeとMW Deskをつなげるように（検索・記録・状態の更新・メールの下書き）。AIの下書きはホームで確認して送る。AIが変えた内容の履歴'],
   ['2.18.0', '12/19', '相手の会社名・氏名・メール・電話などを編集。重複した相手を1件に統合（同じ人らしい相手がいれば知らせる）'],
   ['2.17.0', '12/19', '1枚の写真に名刺が何枚か写っていても全員を登録。iPhoneの写真（HEIC）がパソコンでも表示されるように。名刺の画像をタップで拡大。会場メモに書いた人の名前。送れなかったときは理由を表示'],
   ['2.16.0', '12/19', 'メールを書くための情報を記録（会った場所・関係性）。足りない情報はAIが質問。リード表にも列を追加'],
@@ -501,6 +502,8 @@ function goDrafts() {
   if (!ids.length) return toast('承認待ちはありません');
   openEvent(ids[0]);
 }
+// AIが入れたメールの下書き（本人が確認して送る）
+const draftBox = sum => (sum.mailDrafts || []).length ? `<section><div class="h2" style="margin-bottom:14px"><span>確認待ちのメール</span><span>AIの下書き ${sum.mailDrafts.length}通</span></div>${sum.mailDrafts.map(y => `<button class="item" style="margin-bottom:10px" onclick="contact('${y.cid}','home()')">${esc(y.name || y.company)}<small>${esc(y.company)}・${esc(y.subject)}</small></button>`).join('')}</section>` : '';
 function renderHome() {
   const sum = S.sum;
   const d = new Date();
@@ -514,6 +517,7 @@ function renderHome() {
       <button class="stat ${sum.drafts ? 'hot' : ''}" onclick="goDrafts()"><span>承認待ち</span><b>${sum.drafts}</b><small>件</small></button>
       <button class="stat ${sum.actions.length ? 'hot' : ''}" onclick="$('#todo') ? $('#todo').scrollIntoView({ behavior: 'smooth', block: 'start' }) : toast('期限が近いものはありません')"><span>期限が近い</span><b>${sum.actions.length}</b><small>件</small></button>
     </div>
+    ${draftBox(sum)}
     ${sum.actions.length ? `<section class="todo" id="todo"><h3>次にやること<small>7日以内・期限切れ</small></h3>${sum.actions.map(a => `<div class="titem"><span class="due ${a.late ? 'late' : ''}">${a.late ? '期限切れ' : a.due ? esc(a.due.slice(5).replace('-', '/')) + 'まで' : '期限なし'}</span><span class="tbody" onclick="contact('${a.id}','home()')"><b>${esc(a.next)}</b>${esc(a.company)} ${esc(a.name)}</span><button onclick="actDone('${a.id}')">済にする</button></div>`).join('')}</section>` : ''}
     <div class="h2"><span>自分のイベント</span><button class="btn2" style="width:auto;height:32px;padding:0 12px;font-size:14px" onclick="newEvent()">＋ イベントを作る</button></div>
     ${S.events.filter(e => !e.solo).map(e => swRow(`<button class="item" onclick="openEvent('${e.id}')">${esc(e.name)}${sum.draftsBy[e.id] ? ` <span class="tag k">承認待ち ${sum.draftsBy[e.id]}</span>` : ''}<small>${evDate(e)}・${esc(e.members.join('、'))}</small></button>`, `delEvent('${e.id}')`)).join('') || '<p class="note">まだありません</p>'}
@@ -547,6 +551,7 @@ function renderDash(d) {
   const tile = (t, v, u) => `<div class="stat"><span>${t}</span><b>${v}</b><small>${u}</small></div>`;
   view(bar('dash') + `<div class="dash">
     ${d.errors.length ? `<div class="alert">送信できなかったメールが ${d.errors.length}件あります（翌朝もう一度送ります）：${d.errors.map(e => `${esc(e.company)} ${esc(e.name)}（担当 ${esc(e.by)}）`).join('、')}</div>` : ''}
+    ${draftBox(d.home.sum || {})}
     <div class="h2">${esc(d.month.replace('-', '年'))}月</div>
     <div class="kpis">${tile('イベント', k.events, '件')}${tile('名刺交換', k.cards, '枚')}${tile('ターゲット該当', k.target, '枚')}${tile('深く話せた', k.deep, '社')}${tile('お礼メール送信', k.sent, '通')}${tile('承認待ち（全体）', k.drafts, '件')}</div>
     <div class="cols">
@@ -687,7 +692,9 @@ function renderContact(c) {
       ${(c.logs || []).map(l => `<div class="line" style="align-items:flex-start"><span><small class="note">${jpTime(l.at)}・${esc(l.by)}</small><br><span style="font-size:15px;line-height:1.6">${esc(l.text)}</span></span>${l.by === S.me ? `<button class="btn2" style="width:auto;height:32px;padding:0 10px;font-size:13px;color:var(--sub)" onclick="delLog('${c.id}','${l.at}')">削除</button>` : ''}</div>`).join('')}</div>
     <div><div class="h2"><span>メール</span><span>${(c.mails || []).length ? `${c.mails.length}通` : ''}</span></div>
       <button class="btn" style="margin-top:12px" onclick="follow('${c.id}')">フォローメールを書く</button>
-      ${(c.mails || []).map(y => `<div class="line"><span>${esc(y.subject)}<br><small class="note">${y.status === 'sent' ? '送信済み ' + jpTime(y.sentAt) : y.status === 'cancelled' ? '取り消し' : (y.error ? '⚠ ' + esc(y.error) : sendLabel(y) + ' に送信')}・${esc(y.by)}</small></span>
+      ${(c.mails || []).filter(y => y.status === 'draft').map(y => `<div style="background:var(--tintbg);border-radius:14px;padding:12px 14px;margin-top:12px"><b style="font-size:15px">${esc(y.subject)}</b><br><small class="note">AIの下書き・${esc(y.by)}・まだ送っていません</small>
+        ${y.by === S.me ? `<div class="row" style="margin-top:10px"><button class="btn" style="height:44px" onclick="follow('${c.id}','${y.id}')">確認して送る</button><button class="btn2" style="height:44px" onclick="dropDraft('${y.id}','${c.id}')">下書きを消す</button></div>` : ''}</div>`).join('')}
+      ${(c.mails || []).filter(y => y.status !== 'draft').map(y => `<div class="line"><span>${esc(y.subject)}<br><small class="note">${y.status === 'sent' ? '送信済み ' + jpTime(y.sentAt) : y.status === 'cancelled' ? '取り消し' : (y.error ? '⚠ ' + esc(y.error) : sendLabel(y) + ' に送信')}・${esc(y.by)}</small></span>
         ${y.status === 'approved' ? `<button class="btn2" style="width:auto;height:36px;padding:0 12px;font-size:14px;color:var(--red)" onclick="cancelFollow('${y.id}','${c.id}')">取り消す</button>` : ''}</div>`).join('')}</div>
     <div><div class="h2"><span>基本情報</span><button class="btn2" style="width:auto;height:36px;padding:0 14px;font-size:14px" onclick="editBasic('${c.id}')">編集</button></div><div style="height:10px"></div>${row('氏名', c.name)}${row('会社名', c.company)}${row('部署', c.dept)}${row('役職', c.title)}${row('メール', c.email)}${row('電話（会社）', c.phone)}${row('携帯', c.mobile)}${row('住所', c.address)}</div>
     ${(() => { const R = c.research || {}, lk = (t, u0, u = u0 && (/^https?:\/\//i.test(u0) ? u0 : 'https://' + u0)) => u ? `<a class="line" href="${esc(u)}" target="_blank" rel="noopener" style="text-decoration:none;color:inherit"><span class="note">${t}</span><span style="color:var(--tint);text-align:right;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:65%">${esc(u.replace(/^https?:\/\/(www\.)?/, ''))}</span></a>` : '';
@@ -701,6 +708,7 @@ function renderContact(c) {
       <div class="line"><label for="cmet" class="note" style="margin:0">会った日</label><input id="cmet" type="date" value="${esc(c.metDate || '')}" style="width:auto;min-width:150px;height:40px"></div>
       ${c.eventDate ? row('イベントの日程', evDate({ date: c.eventDate, dateEnd: c.eventDateEnd })) : ''}${row('登録した日', c.createdAt && jpFull(c.createdAt))}${row('お礼メールの送信日', c.sentAt && jpFull(c.sentAt))}${row('最後に連絡した日', (t => t && jpFull(t))([c.sentAt].concat((c.logs || []).map(l => l.at), (c.mails || []).filter(y => y.status === 'sent').map(y => y.sentAt)).filter(Boolean).sort().pop()))}${row('最後に更新した日', c.updatedAt && jpFull(c.updatedAt))}</div>
     <div>${row('イベント', c.eventName)}${row('担当', c.by)}${row('ターゲット区分', c.target)}${row('事業', c.biz)}${row('送信状態', STATUS[c.status])}${row('熱い理由', c.hot)}</div>
+    ${(c.changes || []).length ? `<details class="more"><summary>AIが変えた内容（${c.changes.length}件）</summary><div class="morebox">${c.changes.map(y => `<div><small class="note">${jpTime(y.at)}・${esc(y.by)}さんのAI</small><br><span style="font-size:15px;line-height:1.6">${esc(y.text)}</span></div>`).join('')}</div></details>` : ''}
     ${c.met && c.met.length ? `<div class="note" style="text-align:left">ほかに会ったイベント：${esc(c.met.join('、'))}</div>` : ''}
     ${c.subject ? `<div><div class="h2">${c.status === 'sent' ? '送ったメール' : 'お礼メール（下書き）'}</div><div class="mail" style="max-height:none;-webkit-mask-image:none;mask-image:none;margin-top:10px">件名：${esc(c.subject)}\n\n${esc(c.body)}</div></div>` : ''}
     <button class="btn2" onclick="mergePick('${c.id}')">別の相手と1件にまとめる</button>
@@ -1017,9 +1025,14 @@ const cdel = k => { try { localStorage.removeItem(ckey(k)); } catch (e) {} };
 const FKINDS = ['アポ打診', '資料送付', '面談のお礼', '近況のご連絡', '自由に書く'];
 const jpFull = t => `${new Date(t).getFullYear()}/${jpTime(t)}`;
 const jpTime = t => { const d = new Date(t); return `${d.getMonth() + 1}/${d.getDate()} ${d.getHours()}:${String(d.getMinutes()).padStart(2, '0')}`; };
-async function follow(cid) {
-  const c = cget('contact:' + cid) || await run('api_contact', cid);
+async function dropDraft(id, cid) {
+  if (!await sheet('この下書きを消しますか？', '', '下書きを消す')) return;
+  try { await run('api_dropDraft', id); cdel('contact:' + cid); cdel('home'); contact(cid); } catch (e) { fail(e); }
+}
+async function follow(cid, draftId) {
+  const c = cget('contact:' + cid) || await run('api_contact', cid), D = draftId && (c.mails || []).find(y => y.id === draftId);
   const F = { kind: NEXTS.includes(c.next) && FKINDS.includes(c.next) ? c.next : 'アポ打診', mode: 'morning', edited: false };
+  if (D) F.kind = D.kind;
   const pad = n => String(n).padStart(2, '0'), loc = t => `${t.getFullYear()}-${pad(t.getMonth() + 1)}-${pad(t.getDate())}T${pad(t.getHours())}:${pad(t.getMinutes())}`;
   view(head('フォローメール', `${c.company || ''} ${c.name || ''}`, `contact('${cid}')`) + `<main>
     <div><div class="h2">テンプレート</div>
@@ -1034,11 +1047,12 @@ async function follow(cid) {
         <button class="on" data-m="morning">翌朝 6:30</button><button data-m="now">今すぐ</button><button data-m="at">日時を指定</button></div>
       <input type="datetime-local" id="fat" value="${loc(new Date(Date.now() + 3600e3))}" min="${loc(new Date())}" aria-label="送る日時" style="display:none;margin-top:10px"></div>
   </main><div class="foot"><button class="btn" id="fgo">送信を予約する</button></div>`);
+  const att = () => { $('#fatt').textContent = F.kind === '資料送付' ? '📎 資料フォルダのPDFを自動で添付します' : ''; };
   const fill = async () => {
     $('#fsub').value = '読み込み中…'; $('#fbody').value = '';
     try { const d = await run('api_followDraft', cid, F.kind); $('#fsub').value = d.subject; $('#fbody').value = d.body; F.edited = false; }
     catch (e) { fail(e); }
-    $('#fatt').textContent = F.kind === '資料送付' ? '📎 資料フォルダのPDFを自動で添付します' : '';
+    att();
     const i = $('#fbody').value.indexOf('〇'); if (i >= 0 && !matchMedia('(pointer:coarse)').matches) { $('#fbody').focus(); $('#fbody').setSelectionRange(i, i + 2); }
   };
   $('#fsub').oninput = $('#fbody').oninput = () => F.edited = true;
@@ -1062,12 +1076,12 @@ async function follow(cid) {
     if (F.mode === 'now' && !confirm(`${$('#fto').value} に今すぐ送ります。よろしいですか？`)) return;
     $('#fgo').disabled = true;
     try {
-      await run('api_sendFollow', cid, { kind: F.kind, to: $('#fto').value, subject, body, mode: F.mode, at: $('#fat').value });
+      await run('api_sendFollow', cid, { kind: F.kind, draftId: D ? D.id : undefined, to: $('#fto').value, subject, body, mode: F.mode, at: $('#fat').value });
       haptic(); toast(F.mode === 'now' ? '送信しています（1分ほどで届きます）' : '送信を予約しました。送る前なら取り消せます');
-      cdel('contact:' + cid); contact(cid);
+      cdel('contact:' + cid); cdel('home'); contact(cid);
     } catch (e) { fail(e); $('#fgo').disabled = false; }
   };
-  fill();
+  if (D) { $('#fsub').value = D.subject; $('#fbody').value = D.body; F.edited = true; att(); } else fill();
 }
 async function cancelFollow(id, cid) {
   if (!confirm('このメールの送信を取り消しますか？')) return;
