@@ -170,7 +170,8 @@ main>.item+.item,#list>.item+.item,#llist>.item+.item{margin-top:-10px}
 .th{width:48px;height:32px;object-fit:cover;border-radius:6px;flex:none;background:var(--fill)}
 .crow{background:var(--card);position:relative;transition:transform .25s cubic-bezier(.2,.8,.2,1);touch-action:pan-y;cursor:pointer}
 .crow .cn{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:500}
-.cardimg{width:100%;max-height:260px;object-fit:contain;border-radius:14px;background:var(--card);box-shadow:var(--shadow)}
+.zoom{border:0;padding:0;background:none;max-width:96vw;max-height:96vh;text-align:center}.zoom::backdrop{background:rgba(0,0,0,.85)}.zoom img{max-width:96vw;max-height:84vh;border-radius:10px;display:block;margin:auto}.zoom button{margin-top:12px;height:44px;padding:0 24px;border:0;border-radius:22px;background:#fff;color:#111;font:inherit}
+.cardimg{cursor:zoom-in;width:100%;max-height:260px;object-fit:contain;border-radius:14px;background:var(--card);box-shadow:var(--shadow)}
 .memo{display:flex;gap:12px;font-size:16px;line-height:1.5;background:var(--bg);position:relative;padding:8px 0;transition:transform .25s cubic-bezier(.2,.8,.2,1);touch-action:pan-y}.memo span{font-size:13px;color:var(--ter);width:40px;flex:none;padding-top:2px}
 .add{display:flex;gap:8px}.add input{flex:1}.add button{width:64px;border-radius:12px;border:0;background:var(--fill);color:var(--tint);font-size:16px;font-weight:600}
 .tags{display:flex;gap:6px;flex-wrap:wrap}
@@ -262,9 +263,10 @@ table.t input,table.t select{background:var(--fill)}
 <script>
 // 通信先：Apps Script。画面がGitHub Pagesにあるときは fetch、Apps Script上で開いたときは google.script.run
 // バージョン：直したら上げる（大きな機能追加は 1.x、小さな修正は 1.0.x）
-const VERSION = '2.16.0';
+const VERSION = '2.17.0';
 // 更新履歴（新しい順）。直すたびに VERSION を上げて、ここに1行足す
 const CHANGES = [
+  ['2.17.0', '12/19', '1枚の写真に名刺が何枚か写っていても全員を登録。iPhoneの写真（HEIC）がパソコンでも表示されるように。名刺の画像をタップで拡大。会場メモに書いた人の名前。送れなかったときは理由を表示'],
   ['2.16.0', '12/19', 'メールを書くための情報を記録（会った場所・関係性）。足りない情報はAIが質問。リード表にも列を追加'],
   ['2.15.0', '12/19', '「会場メモを相手に反映」ボタン（確度・ステージ・次にやることまで入り、結果を一覧で確認）。会った日・登録日などの日付を管理。リード表に日付の列を追加'],
   ['2.14.0', '12/19', 'その後のやり取りを話して記録（AIが相手ごとに振り分け、ステージ・期限も更新）。登録だけのイベントでも話した内容を振り分け。リード表に「やり取りの記録」'],
@@ -661,7 +663,8 @@ function renderContact(c) {
   const row = (k, v) => v ? `<div class="line"><span class="note">${k}</span><span style="text-align:right">${esc(v)}</span></div>` : '';
   const M = { rank: c.rank || '', stage: c.stage || '名刺交換' };
   view(head(c.company || '相手', c.name, CBACK) + `<main>
-    ${c.fileKey ? thumb(c, 'cardimg') : ''}
+    ${c.fileKey ? `<div>${thumb(c, 'cardimg')}<span class="note" style="display:block;margin-top:6px">タップで拡大</span></div>` : ''}
+    ${c.fileKey && c.by === S.me && (!c.company || !c.name) ? `<button class="btn2" id="rrc">AIで名刺を読み取り直す</button>` : ''}
     <div><div class="h2"><span>確度</span><span id="rktxt">${esc(RANKTXT[M.rank] || '未設定')}</span></div>
       <div class="rseg" style="margin-top:14px" role="radiogroup" aria-label="確度">${RANKS.map(r => `<button class="${r} ${r === M.rank ? 'on' : ''}" data-r="${r}" role="radio" aria-checked="${r === M.rank}">${r}<small>${RANKTXT[r]}</small></button>`).join('')}</div></div>
     <div><div class="h2">ステージ</div>
@@ -739,6 +742,11 @@ function renderContact(c) {
   $('#crl').onchange = () => save({ relation: $('#crl').value });
   if (c.ask) $('#caok').onclick = () => { const t = $('#ca').value.trim(); if (!t) return; haptic(); save({ relation: [$('#crl').value.trim(), t].filter(Boolean).join('\n'), ask: '' }); renderContact(c); };
   $('#cmet').onchange = () => save({ metDate: $('#cmet').value });
+  if ($('#rrc')) $('#rrc').onclick = async () => {
+    $('#rrc').disabled = true; $('#rrc').textContent = 'AIが読み取り中…';
+    try { const n = await run('api_reread', c.id); cdel('leads'); cdel('contact:' + c.id); toast(n.more ? `${n.more.length + 1}人に分けて登録しました` : '読み取り直しました'); contact(c.id); }
+    catch (e) { fail(e); if ($('#rrc')) { $('#rrc').disabled = false; $('#rrc').textContent = 'AIで名刺を読み取り直す'; } }
+  };
 }
 
 // ───── 設定 ─────
@@ -821,10 +829,10 @@ function renderEvent(keepScroll = false) {
     <label class="drop${upBusy(id) ? ' busy' : ''}" for="up" id="dropt">${upLabel(id)}</label>
     <input id="up" type="file" accept="image/*,.heic,.heif" multiple style="display:none">
     <div id="cards">${(UPQ[id] || []).map(upRow).join('')}
-    ${cards.map(c => `<div class="mrow"><button class="mdel" onclick="delCard('${c.id}')">削除</button><div class="line crow" data-c="${c.id}" onclick="${c.status === 'registered' ? `contact('${c.id}','openEvent(\'${id}\')')` : `openCard('${c.id}')`}">${thumb(c, 'th')}<span class="cn">${esc(c.company || '社名未読取')} ${esc(c.name)}</span><span class="tag">${STATUS[c.status]}</span></div></div>`).join('')}</div>
+    ${cards.map(c => cardRow(c)).join('')}</div>
     ${cards.some(c => c.status === 'approved' || c.status === 'sent') ? `<button class="btn2" onclick="done()">送信予約を見る</button>` : ''}
     <div class="h2">会場メモ</div>
-    ${ev.memos.map((m, j) => `<div class="mrow"><button class="mdel" onclick="delMemo(${j})">削除</button><div class="memo" data-j="${j}"><span>${m.d ? esc(m.d.slice(5).replace('-', '/')) + '<br>' : ''}${esc(m.t)}</span><div>${esc(m.text)}</div></div></div>`).join('')}
+    ${ev.memos.map((m, j) => `<div class="mrow">${m.by && m.by !== S.me ? '<div class="memo">' : `<button class="mdel" onclick="delMemo(${j})">削除</button><div class="memo" data-j="${j}">`}<span>${m.d ? esc(m.d.slice(5).replace('-', '/')) + '<br>' : ''}${esc(m.t)}</span><div><b style="display:block;font-size:13px;color:var(--sub)">${esc(m.by || '記入者不明')}${m.by === S.me ? '（自分）' : ''}</b>${esc(m.text)}</div></div></div>`).join('')}
     <div class="add"><input id="memo" placeholder="メモを追加（キーボードのマイクで話せます）"><button id="addm">追加</button></div>
     ${ev.auto ? '' : `<button class="btn2" onclick="renameEv()" style="font-size:15px">イベント名を変える</button>`}
     <button class="danger" onclick="delEvent('${ev.id}')">イベントを削除</button>
@@ -1106,7 +1114,7 @@ function quick() {
   $('#qgo').onclick = quickMake;
 }
 async function quickRead(f) {
-  const id = Q.id, url = URL.createObjectURL(f);
+  const id = Q.id; let url = URL.createObjectURL(f);
   Q.card = null; $('#qgo').disabled = true;
   $('#qdrop').classList.add('busy');
   $('#qdrop').innerHTML = `<i class="spin" role="progressbar" aria-label="読み取り中"></i><span><b>AIが名刺を読み取っています</b><br><small>そのまま場面と話した内容を入れられます</small></span>`;
@@ -1115,6 +1123,7 @@ async function quickRead(f) {
     CREATING[id] = CREATING[id] || run('api_createEvent', { id, name: '個別', date: Q.date, members: [S.me], solo: true });
     await CREATING[id];
     const img = await toB64(f);
+    if (img.mime === 'image/jpeg') { url = 'data:image/jpeg;base64,' + img.b64; const t = $('#qcard img'); if (t) t.src = url; }
     const c = await run('api_upload', id, img.b64, img.mime);
     if (Q.id !== id || !$('#qcard')) return; // 画面を離れていたら何もしない
     if (c.type === 'photo') throw new Error('名刺として読み取れませんでした。名刺の写真を選んでください');
@@ -1161,9 +1170,10 @@ const upLabel = id => {
     ? `<i class="spin" role="progressbar" aria-label="読み取り中"></i><span><b>AIが名刺を読み取っています</b><br><small>${st.done} / ${st.total}枚 完了・このまま操作を続けられます</small><div class="prog"><i style="width:${Math.max(6, 100 * st.done / (st.total || 1))}%"></i></div></span>`
     : `${svg(IC.camera, 1.7)}<span>名刺と写真をまとめて選ぶ<br><small>名刺か写真かは AI が見分けます</small></span>`;
 };
+const upImg = u => `<img class="th" src="${u.url}" alt="" onload="this.style.visibility=''" onerror="this.style.visibility='hidden'">`;
 const upRow = u => u.st === 'ng'
-  ? `<div class="line crow up-ng" id="u${u.n}" onclick="retryUp(${u.n})"><img class="th" src="${u.url}" alt=""><span class="cn">送れませんでした（タップで再送）</span><span class="tag">失敗</span></div>`
-  : `<div class="line crow up-run" id="u${u.n}"><img class="th" src="${u.url}" alt=""><span class="cn" aria-label="AIが読み取り中"><span class="shim"></span></span><span class="tag">読取中</span></div>`;
+  ? `<div class="line crow up-ng" id="u${u.n}" onclick="retryUp(${u.n})">${upImg(u)}<span class="cn">送れませんでした（タップで再送）<br><small class="note" style="display:block;text-align:left;white-space:normal">${esc(u.err || '')}</small></span><span class="tag">失敗</span></div>`
+  : `<div class="line crow up-run" id="u${u.n}">${upImg(u)}<span class="cn" aria-label="AIが読み取り中"><span class="shim"></span></span><span class="tag">読取中</span></div>`;
 function enqueue(id, files) {
   const q = UPQ[id] = UPQ[id] || [];
   files.forEach(f => q.push({ n: ++UPN, f, url: URL.createObjectURL(f), st: 'wait' }));
@@ -1178,12 +1188,16 @@ async function upWorker(id) {
     u.st = 'run';
     try {
       const img = await toB64(u.f);
+      if (img.mime === 'image/jpeg') { URL.revokeObjectURL(u.url); u.url = 'data:image/jpeg;base64,' + img.b64; const t = $('#u' + u.n + ' img'); if (t) t.src = u.url; }
       const r = await run('api_upload', id, img.b64, img.mime);
       UPQ[id] = UPQ[id].filter(x => x !== u); UPS[id].done++; haptic();
       if (r.type === 'photo') { if (S.ev && S.ev.id === id) S.ev.photos++; toast('会場写真として保存しました', 1500); }
-      else if (S.ev && S.ev.id === id) S.contacts.push(r);
+      else {
+        if (S.ev && S.ev.id === id) S.contacts.push(r, ...(r.more || []));
+        if (r.more) toast(`1枚の写真から${r.more.length + 1}人を登録しました`);
+      }
       cacheEv(); refreshUp(id, false, u, r);
-    } catch (err) { u.st = 'ng'; u.err = err.message || String(err); UPS[id].done++; refreshUp(id, false, u); }
+    } catch (err) { u.st = 'ng'; u.err = err.message || '写真を読み込めませんでした。もう一度選んでください'; UPS[id].done++; refreshUp(id, false, u); }
   }
   if (--UPWORK === 0) { UPLOADING = false; UPS[id] = { total: 0, done: 0 }; run('api_organizeSoon').catch(() => {}); const ng = (UPQ[id] || []).length; toast(ng ? `${ng}枚 送れませんでした。行をタップで再送できます` : '取り込みが終わりました', 3000); if (S.ev && S.ev.id === id && !busy()) renderEvent(true); }
 }
@@ -1199,8 +1213,11 @@ function refreshUp(id, added, u, r) {
   const row = u && $('#u' + u.n); if (!row) return;
   if (!r) { row.outerHTML = upRow(u); return; }
   if (r.type === 'photo') { row.remove(); return; }
-  row.outerHTML = `<div class="mrow"><button class="mdel" onclick="delCard('${r.id}')">削除</button><div class="line crow up-done" data-c="${r.id}" onclick="openCard('${r.id}')">${thumb(r, 'th')}<span class="cn">${esc(r.company || '社名未読取')} ${esc(r.name)}</span><span class="tag">${STATUS[r.status]}</span></div></div>`;
+  row.outerHTML = [r, ...(r.more || [])].map(c => cardRow(c, 'up-done')).join('');
 }
+
+// 名刺1人分の行（登録だけの相手は詳細へ、メールを作る相手は編集へ）
+const cardRow = (c, cls = '') => `<div class="mrow"><button class="mdel" onclick="delCard('${c.id}')">削除</button><div class="line crow ${cls}" data-c="${c.id}" onclick="${c.status === 'registered' ? `contact('${c.id}','openEvent(\\'${c.eventId}\\')')` : `openCard('${c.id}')`}">${thumb(c, 'th')}<span class="cn">${esc(c.company || '社名未読取')} ${esc(c.name)}</span><span class="tag">${STATUS[c.status]}</span></div></div>`;
 
 // オンにした機能だけを上から順に並べる
 function steps(ev, cards) {
@@ -1308,7 +1325,13 @@ function reportConfirm(text) {
 }
 
 // 名刺の画像（Cloudflareから直接読む。ブラウザが覚えるので2回目からは一瞬）
-const thumb = (c, cls) => c.fileKey ? `<img class="${cls}" loading="lazy" alt="名刺" src="${/^data:/.test(c.fileKey) ? c.fileKey : `${API_URL}?img=${encodeURIComponent(c.fileKey)}&k=${K}`}">` : `<span class="${cls}"></span>`;
+const thumb = (c, cls) => c.fileKey ? `<img class="${cls}" loading="lazy" alt="名刺"${cls === 'cardimg' ? ' role="button" tabindex="0" onclick="zoomCard(this.src)" onkeydown="if(event.key===\'Enter\')zoomCard(this.src)"' : ''} src="${/^data:/.test(c.fileKey) ? c.fileKey : `${API_URL}?img=${encodeURIComponent(c.fileKey)}&v=2&k=${K}`}">` : `<span class="${cls}"></span>`;
+function zoomCard(src) {
+  const d = document.createElement('dialog'); d.className = 'zoom'; d.setAttribute('aria-label', '名刺の画像');
+  d.innerHTML = '<img alt="名刺"><button>閉じる</button>'; d.firstChild.src = src;
+  d.onclick = () => d.close(); d.onclose = () => d.remove();
+  document.body.append(d); d.showModal();
+}
 function openCard(id) {
   const row = document.querySelector(`.crow[data-c="${id}"]`);
   if (row && row.style.transform) { row.style.transform = ''; return; } // 削除ボタンが出ているときは閉じるだけ
@@ -1337,16 +1360,18 @@ function delMemo(j) {
     () => { S.ev.memos = before; renderEvent(true); });
 }
 
-// 送る前に縮小（長辺1280px）して通信量とAIの負担を減らす
+// 送る前に縮小（長辺1600px。名刺が2枚写っていても文字が読める大きさ）して通信量とAIの負担を減らす
 async function toB64(file) {
   try {
-    const img = await createImageBitmap(file);
-    const r = Math.min(1, 1024 / Math.max(img.width, img.height));
+    // iPhoneの写真（HEIC）はChromeで開けないので、変換の部品をそのときだけ読み込んでJPEGにする
+    const img = await createImageBitmap(file).catch(async () =>
+      createImageBitmap(await (await import('./heic-to.js')).heicTo({ blob: file, type: 'image/jpeg', quality: 0.9 })));
+    const r = Math.min(1, 1600 / Math.max(img.width, img.height));
     const c = document.createElement('canvas'); c.width = img.width * r; c.height = img.height * r;
     c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
     return { b64: c.toDataURL('image/jpeg', 0.8).split(',')[1], mime: 'image/jpeg' };
   } catch (e) {
-    // このブラウザで開けない形式（HEICなど）はそのまま送る。AIもDriveもHEICを扱える
+    // 変換もできなかったときは、そのまま送る
     if (file.size > 15e6) throw new Error('画像が大きすぎます（15MBまで）');
     const b64 = await new Promise((ok, ng) => { const fr = new FileReader(); fr.onload = () => ok(fr.result.split(',')[1]); fr.onerror = ng; fr.readAsDataURL(file); });
     const heic = /\.hei[cf]$/i.test(file.name) || /hei[cf]/.test(file.type);
