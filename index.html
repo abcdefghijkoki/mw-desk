@@ -262,9 +262,10 @@ table.t input,table.t select{background:var(--fill)}
 <script>
 // 通信先：Apps Script。画面がGitHub Pagesにあるときは fetch、Apps Script上で開いたときは google.script.run
 // バージョン：直したら上げる（大きな機能追加は 1.x、小さな修正は 1.0.x）
-const VERSION = '2.14.0';
+const VERSION = '2.15.0';
 // 更新履歴（新しい順）。直すたびに VERSION を上げて、ここに1行足す
 const CHANGES = [
+  ['2.15.0', '12/19', '「会場メモを相手に反映」ボタン（確度・ステージ・次にやることまで入り、結果を一覧で確認）。会った日・登録日などの日付を管理。リード表に日付の列を追加'],
   ['2.14.0', '12/19', 'その後のやり取りを話して記録（AIが相手ごとに振り分け、ステージ・期限も更新）。登録だけのイベントでも話した内容を振り分け。リード表に「やり取りの記録」'],
   ['2.13.1', '12/19', 'AIリサーチを外して軽く（業種・SNSなどは必要なときにClaudeに頼んで埋める）'],
   ['2.13.0', '12/19', '「登録だけ／お礼メールも作る」を選べるように。携帯・住所・Webも読み取り、リード表を顧客データベースの形に整理'],
@@ -598,13 +599,13 @@ function leads() {
       && (!LF.rank || (LF.rank === 'SA' ? l.rank === 'S' || l.rank === 'A' : l.rank === LF.rank))
       && (!LF.stage || l.stage === LF.stage)
       && ({ todo: !l.nextDone && l.next !== 'なし', late: late(l), done: l.nextDone, all: true })[LF.show]
-      && w.every(x => `${l.company} ${l.name} ${l.event} ${l.hot} ${l.memo || ''} ${l.industry || ''}`.toLowerCase().includes(x)))
+      && w.every(x => `${l.company} ${l.name} ${l.event} ${l.hot} ${l.memo || ''} ${l.todo || ''} ${l.industry || ''}`.toLowerCase().includes(x)))
       .sort((a, b) => ro(a.rank) - ro(b.rank) || (a.due || '9').localeCompare(b.due || '9') || b.date.localeCompare(a.date));
     const cnt = r => all.filter(l => l.rank === r).length;
     $('#lsum').textContent = !wide ? `${ls.length}人` : `${ls.length}人　確度 S:${cnt('S')}・A:${cnt('A')}・B:${cnt('B')}・C:${cnt('C')}　期限切れ ${all.filter(late).length}件`;
     const dueTag = l => l.nextDone ? '<span class="pillc gray">済</span>' : late(l) ? `<span class="pillc ng">${esc(l.due.slice(5).replace('-', '/'))} 期限切れ</span>` : l.due ? `<span class="pillc mid">${esc(l.due.slice(5).replace('-', '/'))}まで</span>` : '';
     $('#llist').innerHTML = !ls.length ? (all.length ? '<p class="note">この条件の相手はいません</p>' : '<p class="note">まだ相手がいません。ホームの「名刺を取り込む」から始めましょう</p>') : wide
-      ? `<div class="panel"><table class="t"><tr><th>確度</th><th>相手</th><th>ステージ</th><th>次にやること</th><th>期限</th><th>済</th><th>担当</th><th>状態</th><th>熱い理由</th><th>イベント</th></tr>${ls.map(l => `<tr data-l="${l.id}" style="${l.nextDone ? 'opacity:.5' : ''}">
+      ? `<div class="panel"><table class="t"><tr><th>確度</th><th>相手</th><th>ステージ</th><th>次にやること</th><th>期限</th><th>済</th><th>担当</th><th>状態</th><th>熱い理由</th><th>イベント</th><th>会った日</th><th>登録日</th></tr>${ls.map(l => `<tr data-l="${l.id}" style="${l.nextDone ? 'opacity:.5' : ''}">
           <td><select class="lrank" aria-label="確度" style="height:36px;font-size:15px;font-weight:800;padding:0 26px 0 10px;width:70px"><option value="">−</option>${RANKS.map(r => `<option ${r === l.rank ? 'selected' : ''}>${r}</option>`).join('')}</select></td>
           <td><a href="#" onclick="contact('${l.id}','leads()');return false" style="color:inherit;text-decoration:none"><b>${esc(l.company || '社名未読取')}</b><br>${esc(l.name)}</a></td>
           <td><select class="lstage" aria-label="ステージ" style="height:36px;font-size:14px;padding:0 30px 0 10px;min-width:120px">${STAGES.map(t => `<option ${t === l.stage ? 'selected' : ''}>${t}</option>`).join('')}</select></td>
@@ -613,10 +614,10 @@ function leads() {
           <td><input type="checkbox" class="ldone" ${l.nextDone ? 'checked' : ''} aria-label="済"></td>
           <td>${esc((l.owners || [l.by]).join('、'))}</td><td>${STATUS[l.status] || ''}</td>
           <td><input class="lhot" value="${esc(l.hot)}" placeholder="—" aria-label="熱い理由" style="height:36px;min-width:160px;font-size:14px;padding:0 10px"></td>
-          <td>${esc(l.event)}<br><small class="note">${esc(l.date)}</small></td></tr>`).join('')}</table></div>`
+          <td>${esc(l.event)}<br><small class="note">${esc(l.date)}</small></td><td>${esc((l.metDate || '—').replace(/-/g, '/'))}</td><td>${l.createdAt ? jpFull(l.createdAt).split(' ')[0] : '—'}</td></tr>`).join('')}</table></div>`
       : ls.map(l => swRow(`<button class="item person" onclick="contact('${l.id}','leads()')">${l.rank ? `<span class="rk rk${l.rank} pr">${l.rank}</span>` : ''}${esc(l.name || l.company || '名前未読取')}
           <small>${esc([l.company, l.dept].filter(Boolean).join('　') || '会社名なし')}</small>
-          <small class="meta"><span class="st st${STAGES.indexOf(l.stage)}">${esc(l.stage)}</span>${!l.nextDone && l.next && l.next !== 'なし' ? `${esc(l.next)} ${dueTag(l)}` : ''}<span class="ev">${esc(l.event)}</span></small></button>`,
+          <small class="meta"><span class="st st${STAGES.indexOf(l.stage)}">${esc(l.stage)}</span>${!l.nextDone && l.next && l.next !== 'なし' ? `${esc(l.next)} ${dueTag(l)}` : ''}<span class="ev">${esc(l.event)}${l.createdAt ? '・' + jpTime(l.createdAt).split(' ')[0] + '登録' : ''}</span></small></button>`,
           `delContact('${l.id}', '${esc((l.name || l.company || 'この相手').replace(/'/g, ''))}')`)).join('');
     if (!wide) return;
     // その場で更新（押した瞬間に画面へ反映し、保存は裏で）
@@ -668,11 +669,12 @@ function renderContact(c) {
       <div class="pills" style="margin-top:12px" role="group" aria-label="担当者">${S.members.map(n => `<button type="button" class="pill ow ${(c.owners || [c.by]).includes(n) ? 'on' : ''}" data-n="${esc(n)}" aria-pressed="${(c.owners || [c.by]).includes(n)}">${esc(n)}</button>`).join('')}</div></div>
     <div class="row"><div><label for="cn">次にやること</label><select id="cn">${NEXTS.map(n => `<option ${n === (c.next || 'なし') ? 'selected' : ''}>${n}</option>`).join('')}</select></div>
       <div><label for="cd">期限</label><input id="cd" type="date" value="${esc(c.due || '')}"></div></div>
+    <div><label for="ct">次にやることの内容</label><textarea id="ct" placeholder="例）人事の方への紹介をお願いする。社内起業の件でオンライン面談を打診">${esc(c.todo || '')}</textarea></div>
+    ${c.note ? `<div><div class="h2">話した内容（AIの要約）</div><p style="font-size:15px;line-height:1.7;margin:10px 0 0">${esc(c.note)}</p></div>` : ''}
     <div><label for="cm">メモ（この人について）</label><textarea id="cm" placeholder="例）来月の展示会でも会う予定。人事部長に紹介してもらえそう">${esc(c.memo || '')}</textarea></div>
     <div><div class="h2"><span>やり取りの記録</span><span>${(c.logs || []).length ? `${c.logs.length}件` : ''}</span></div>
       <div class="add" style="margin-top:12px"><input id="lg" placeholder="電話・面談などの内容（キーボードのマイクで話せます）"><button id="lgadd">記録</button></div>
-      ${(c.logs || []).map(l => `<div class="line" style="align-items:flex-start"><span><small class="note">${jpTime(l.at)}・${esc(l.by)}</small><br><span style="font-size:15px;line-height:1.6">${esc(l.text)}</span></span>${l.by === S.me ? `<button class="btn2" style="width:auto;height:32px;padding:0 10px;font-size:13px;color:var(--sub)" onclick="delLog('${c.id}','${l.at}')">削除</button>` : ''}</div>`).join('')}
-      ${c.note ? `<span class="note" style="text-align:left;display:block;margin-top:6px">イベントで話した内容は、下の「話した内容（AIの要約）」にあります</span>` : ''}</div>
+      ${(c.logs || []).map(l => `<div class="line" style="align-items:flex-start"><span><small class="note">${jpTime(l.at)}・${esc(l.by)}</small><br><span style="font-size:15px;line-height:1.6">${esc(l.text)}</span></span>${l.by === S.me ? `<button class="btn2" style="width:auto;height:32px;padding:0 10px;font-size:13px;color:var(--sub)" onclick="delLog('${c.id}','${l.at}')">削除</button>` : ''}</div>`).join('')}</div>
     <div><div class="h2"><span>メール</span><span>${(c.mails || []).length ? `${c.mails.length}通` : ''}</span></div>
       <button class="btn" style="margin-top:12px" onclick="follow('${c.id}')">フォローメールを書く</button>
       ${(c.mails || []).map(y => `<div class="line"><span>${esc(y.subject)}<br><small class="note">${y.status === 'sent' ? '送信済み ' + jpTime(y.sentAt) : y.status === 'cancelled' ? '取り消し' : (y.error ? '⚠ ' + esc(y.error) : sendLabel(y) + ' に送信')}・${esc(y.by)}</small></span>
@@ -685,9 +687,11 @@ function renderContact(c) {
         ${R.summary ? `<p style="font-size:15px;line-height:1.7;margin:10px 0 0">${esc(R.summary)}</p>` : ''}
         <div style="margin-top:10px">${row('業種', R.industry)}${row('規模', R.size)}${lk('Webサイト', c.url || R.web)}${lk('LinkedIn（本人）', R.linkedin)}${lk('LinkedIn（会社）', R.companyLinkedin)}${lk('X', R.x)}${lk('Instagram', R.instagram)}${lk('Facebook', R.facebook)}</div>
         ${R.at ? '<span class="note" style="text-align:left;display:block;margin-top:6px">AIが公開情報から調べたものです。使う前に確かめてください</span>' : ''}</div>`; })()}
-    <div>${row('イベント', `${c.eventName || ''}（${c.eventDate || ''}）`)}${row('担当', c.by)}${row('ターゲット区分', c.target)}${row('事業', c.biz)}${row('送信状態', STATUS[c.status])}${row('熱い理由', c.hot)}</div>
+    <div><div class="h2">日付</div>
+      <div class="line"><label for="cmet" class="note" style="margin:0">会った日</label><input id="cmet" type="date" value="${esc(c.metDate || '')}" style="width:auto;min-width:150px;height:40px"></div>
+      ${c.eventDate ? row('イベントの日程', evDate({ date: c.eventDate, dateEnd: c.eventDateEnd })) : ''}${row('登録した日', c.createdAt && jpFull(c.createdAt))}${row('お礼メールの送信日', c.sentAt && jpFull(c.sentAt))}${row('最後に連絡した日', (t => t && jpFull(t))([c.sentAt].concat((c.logs || []).map(l => l.at), (c.mails || []).filter(y => y.status === 'sent').map(y => y.sentAt)).filter(Boolean).sort().pop()))}${row('最後に更新した日', c.updatedAt && jpFull(c.updatedAt))}</div>
+    <div>${row('イベント', c.eventName)}${row('担当', c.by)}${row('ターゲット区分', c.target)}${row('事業', c.biz)}${row('送信状態', STATUS[c.status])}${row('熱い理由', c.hot)}</div>
     ${c.met && c.met.length ? `<div class="note" style="text-align:left">ほかに会ったイベント：${esc(c.met.join('、'))}</div>` : ''}
-    ${c.note ? `<div><div class="h2">話した内容（AIの要約）</div><p style="font-size:15px;line-height:1.7;margin:10px 0 0">${esc(c.note)}</p></div>` : ''}
     ${c.subject ? `<div><div class="h2">${c.status === 'sent' ? '送ったメール' : 'お礼メール（下書き）'}</div><div class="mail" style="max-height:none;-webkit-mask-image:none;mask-image:none;margin-top:10px">件名：${esc(c.subject)}\n\n${esc(c.body)}</div></div>` : ''}
     <button class="danger" onclick="delContact('${c.id}', '${esc((c.name || c.company || 'この相手').replace(/'/g, ''))}')">この相手を削除</button>
   </main>`);
@@ -725,6 +729,8 @@ function renderContact(c) {
   $('#cn').onchange = () => save({ next: $('#cn').value });
   $('#cd').onchange = () => save({ due: $('#cd').value });
   $('#cm').onchange = () => save({ memo: $('#cm').value });
+  $('#ct').onchange = () => save({ todo: $('#ct').value });
+  $('#cmet').onchange = () => save({ metDate: $('#cmet').value });
 }
 
 // ───── 設定 ─────
@@ -808,13 +814,15 @@ function renderEvent(keepScroll = false) {
     <input id="up" type="file" accept="image/*,.heic,.heif" multiple style="display:none">
     <div id="cards">${(UPQ[id] || []).map(upRow).join('')}
     ${cards.map(c => `<div class="mrow"><button class="mdel" onclick="delCard('${c.id}')">削除</button><div class="line crow" data-c="${c.id}" onclick="${c.status === 'registered' ? `contact('${c.id}','openEvent(\'${id}\')')` : `openCard('${c.id}')`}">${thumb(c, 'th')}<span class="cn">${esc(c.company || '社名未読取')} ${esc(c.name)}</span><span class="tag">${STATUS[c.status]}</span></div></div>`).join('')}</div>
-    ${cards.some(c => c.status !== 'draft') ? `<button class="btn2" onclick="done()">送信予約を見る</button>` : ''}
+    ${cards.some(c => c.status === 'approved' || c.status === 'sent') ? `<button class="btn2" onclick="done()">送信予約を見る</button>` : ''}
     <div class="h2">会場メモ</div>
-    ${ev.memos.map((m, j) => `<div class="mrow"><button class="mdel" onclick="delMemo(${j})">削除</button><div class="memo" data-j="${j}"><span>${esc(m.t)}</span><div>${esc(m.text)}</div></div></div>`).join('')}
+    ${ev.memos.map((m, j) => `<div class="mrow"><button class="mdel" onclick="delMemo(${j})">削除</button><div class="memo" data-j="${j}"><span>${m.d ? esc(m.d.slice(5).replace('-', '/')) + '<br>' : ''}${esc(m.t)}</span><div>${esc(m.text)}</div></div></div>`).join('')}
     <div class="add"><input id="memo" placeholder="メモを追加（キーボードのマイクで話せます）"><button id="addm">追加</button></div>
     ${ev.auto ? '' : `<button class="btn2" onclick="renameEv()" style="font-size:15px">イベント名を変える</button>`}
     <button class="danger" onclick="delEvent('${ev.id}')">イベントを削除</button>
-  </main>${ev.mode === 'db' ? `<div class="foot"><span class="note">登録だけのイベントです。話した内容を入れると、AIが1人ずつに振り分けて記録します</span><button class="btn" ${cards.some(c => c.status === 'registered') ? '' : 'disabled'} onclick="talk()">話した内容を振り分ける</button><button class="btn2" onclick="leads()">相手の一覧を見る</button></div>` : `<div class="foot">
+  </main>${ev.mode === 'db' ? `<div class="foot"><span class="note">${ev.memos.length ? '会場メモから、確度・ステージ・次にやることをAIが相手ごとに入れます' : '会場メモか話した内容を入れると、AIが相手ごとに振り分けます'}</span>${ev.memos.length
+    ? `<button class="btn" id="rf" ${cards.length ? '' : 'disabled'} onclick="reflectMemo()">会場メモを相手に反映する</button><button class="btn2" ${cards.length ? '' : 'disabled'} onclick="talk()">話して追加する</button>`
+    : `<button class="btn" ${cards.length ? '' : 'disabled'} onclick="talk()">話した内容を振り分ける</button><button class="btn2" onclick="leads()">相手の一覧を見る</button>`}</div>` : `<div class="foot">
     <span class="note">${drafts ? `未承認 ${drafts}人。会場メモ ${ev.memos.length}件をもとに、残りを話して仕上げます` : '名刺を取り込むと次に進めます'}</span>
     <button class="btn" ${drafts ? '' : 'disabled'} onclick="talk()">まとめて話して仕上げる</button></div>`}`, false, keepScroll);
   // 左にスワイプで「削除」ボタンを出す（スワイプだけでは消えない）
@@ -827,7 +835,7 @@ function renderEvent(keepScroll = false) {
   });
   const addMemo = () => {
     const t = $('#memo').value.trim(); if (!t) return;
-    const d = new Date(), m = { id: 'tmp' + Date.now(), t: `${d.getHours()}:${String(d.getMinutes()).padStart(2, '0')}`, by: S.me, text: t };
+    const d = new Date(), m = { id: 'tmp' + Date.now(), d: new Date(Date.now() + 9 * 3600e3).toISOString().slice(0, 10), t: `${d.getHours()}:${String(d.getMinutes()).padStart(2, '0')}`, by: S.me, text: t };
     S.ev.memos.push(m); cacheEv(); renderEvent(true); $('#memo').focus();
     bg(ready(id).then(() => run('api_addMemo', id, t)).then(ms => { S.ev.memos = ms; cacheEv(); }),
       () => { S.ev.memos = S.ev.memos.filter(x => x !== m); renderEvent(true); });
@@ -842,6 +850,25 @@ async function delLog(cid, at) {
   if (!await sheet('この記録を削除しますか？', '', '削除')) return;
   try { const c = await run('api_delLog', cid, at); cset('contact:' + cid, c); contact(cid); } catch (e) { fail(e); }
 }
+// 誰に何を入れたかの一覧。押すと相手の画面で直せる
+function sorted(done, back, foot) {
+  view(head('反映しました', `${done.length}人`, back) + `<main>
+    ${done.map(d => `<button class="item" data-id="${d.id}">${d.rank ? rankTag(d.rank) + ' ' : ''}${esc(d.name || d.company)}<small>${esc(d.company)}・${esc(d.stage)}${d.next && d.next !== 'なし' ? '・' + esc(d.next) : ''}${d.due ? '（' + esc(d.due.slice(5).replace('-', '/')) + 'まで）' : ''}</small><small style="color:var(--ink);margin-top:6px">${esc(d.log)}</small>${d.todo ? `<small style="color:var(--ink);margin-top:6px"><b>次にやること：</b>${esc(d.todo)}</small>` : ''}</button>`).join('')}
+    <span class="note">違っていたら、相手を開いて直せます。手で直した内容は、次に反映しても変わりません</span>
+  </main><div class="foot">${foot}</div>`);
+  document.querySelectorAll('.item[data-id]').forEach(b => b.onclick = () => contact(b.dataset.id, back));
+}
+// 会場メモ（と、前に話した内容）を相手のステータスに反映する
+async function reflectMemo() {
+  const id = S.ev.id, b = $('#rf'); b.disabled = true; b.textContent = '相手ごとに反映しています…（10秒ほど）';
+  try { await ready(id); sortedEvent(await run('api_assign', id, (S.ev.talk || {})[S.me] || '')); }
+  catch (e) { fail(e); if ($('#rf')) { $('#rf').disabled = false; $('#rf').textContent = '会場メモを相手に反映する'; } }
+}
+function sortedEvent(r) {
+  const { done, ...d } = r; Object.assign(S, d); cacheEv(); haptic();
+  cdel('leads'); done.forEach(y => cdel('contact:' + y.id));
+  sorted(done, `openEvent('${S.ev.id}')`, `<button class="btn" onclick="leads()">相手の一覧を見る</button><button class="btn2" onclick="openEvent('${S.ev.id}')">イベントに戻る</button>`);
+}
 function logTalk() {
   view(head('やり取りを記録', '話すだけで相手ごとに整理', 'home()') + `<main>
     <span class="note" style="text-align:left">電話・面談・メールなど、その後のやり取りを話してください。社名か名字を入れると、AIが相手ごとに振り分けて記録します。キーボードのマイクで話せます</span>
@@ -853,10 +880,7 @@ function logTalk() {
     $('#go').disabled = true; $('#go').textContent = '相手ごとに振り分けています…';
     try {
       const done = await run('api_logTalk', t); haptic(); cdel('leads');
-      view(head('記録しました', `${done.length}人`, 'home()') + `<main>
-        ${done.map(d => `<button class="item" onclick="contact('${d.id}','home()')">${d.rank ? rankTag(d.rank) + ' ' : ''}${esc(d.name || d.company)}<small>${esc(d.company)}・${esc(d.stage)}${d.next && d.next !== 'なし' ? '・' + esc(d.next) : ''}${d.due ? '（' + esc(d.due.slice(5).replace('-', '/')) + 'まで）' : ''}</small><small style="color:var(--ink);margin-top:6px">${esc(d.log)}</small></button>`).join('')}
-        <span class="note">違っていたら、相手を開いて直せます</span>
-      </main><div class="foot"><button class="btn" onclick="logTalk()">続けて記録する</button><button class="btn2" onclick="home()">ホームへ</button></div>`);
+      sorted(done, 'home()', `<button class="btn" onclick="logTalk()">続けて記録する</button><button class="btn2" onclick="home()">ホームへ</button>`);
     } catch (e) { fail(e); $('#go').disabled = false; $('#go').textContent = '振り分けて記録する'; }
   };
 }
@@ -932,6 +956,7 @@ async function delContact(id, label) {
 // ───── フォローアップメール：テンプレを選んで、自由に直して送る ─────
 const cdel = k => { try { localStorage.removeItem(ckey(k)); } catch (e) {} };
 const FKINDS = ['アポ打診', '資料送付', '面談のお礼', '近況のご連絡', '自由に書く'];
+const jpFull = t => `${new Date(t).getFullYear()}/${jpTime(t)}`;
 const jpTime = t => { const d = new Date(t); return `${d.getMonth() + 1}/${d.getDate()} ${d.getHours()}:${String(d.getMinutes()).padStart(2, '0')}`; };
 async function follow(cid) {
   const c = cget('contact:' + cid) || await run('api_contact', cid);
@@ -1323,23 +1348,23 @@ async function toB64(file) {
 
 // ───── まとめて話す ─────
 function talk() {
-  const ev = S.ev, db = ev.mode === 'db', mine = S.contacts.filter(c => c.status === (db ? 'registered' : 'draft'));
+  const ev = S.ev, db = ev.mode === 'db', mine = S.contacts.filter(c => db || c.status === 'draft');
   view(head('まとめて話す', ev.name, `openEvent('${ev.id}')`) + `<main>
     <span class="note" style="text-align:left">名刺を見ながら、社名か名字から話してください。キーボードのマイクで話せます</span>
     <div class="chips">${mine.map(c => `<span class="chip">${esc(c.company)} ${esc((c.name || '').split(' ')[0])}</span>`).join('')}</div>
     <textarea id="talk" style="min-height:260px" placeholder="例）ABCの山田さんは外国人採用に困っていて、来週までに資料を送る約束をした。DEFの佐藤さんは挨拶だけ。">${esc((ev.talk || {})[S.me] || '')}</textarea>
     <span class="note">会場メモ ${ev.memos.length}件も一緒に使います</span>
-  </main><div class="foot"><button class="btn" id="go">振り分ける</button><button class="btn2" id="skip">話さずに進む（会場メモだけで判断）</button></div>`);
-  $('#skip').onclick = () => { $('#talk').value = ''; $('#skip').remove(); $('#go').click(); };
+  </main><div class="foot"><button class="btn" id="go">振り分ける</button>${db ? '' : '<button class="btn2" id="skip">話さずに進む（会場メモだけで判断）</button>'}</div>`);
+  if (!db) $('#skip').onclick = () => { $('#talk').value = ''; $('#skip').remove(); $('#go').click(); };
   $('#go').onclick = async () => {
     $('#go').disabled = true;
-    const n = mine.length, steps = [[0, `${n}人の名刺を確認中…`], [1.5, '話した内容を整理中…'], [3.5, 'シーンとテンプレートを選択中…'], [5.5, `${n}人分のメールを作成中…`], [9, '仕上げ中…もう少しです']];
+    const n = mine.length, steps = db ? [[0, '話した内容を整理中…'], [4, '相手ごとに振り分けています…'], [10, '仕上げ中…もう少しです']] : [[0, `${n}人の名刺を確認中…`], [1.5, '話した内容を整理中…'], [3.5, 'シーンとテンプレートを選択中…'], [5.5, `${n}人分のメールを作成中…`], [9, '仕上げ中…もう少しです']];
     $('#go').insertAdjacentHTML('beforebegin', '<div class="prog"><i id="bar"></i></div>');
     const t0 = Date.now(), tick = setInterval(() => {
       const s = (Date.now() - t0) / 1000; $('#go').textContent = steps.filter(x => x[0] <= s).pop()[1];
       $('#bar').style.width = Math.min(95, 100 * (1 - Math.exp(-s / 4))) + '%'; // 終わりが近づくほどゆっくり進む
     }, 300);
-    try { Object.assign(S, await run('api_assign', ev.id, $('#talk').value)); cacheEv(); clearInterval(tick); $('#bar').style.width = '100%'; setTimeout(db ? () => { toast('1人ずつに振り分けて記録しました'); renderEvent(); } : swipe, 250); }
+    try { const r = await run('api_assign', ev.id, $('#talk').value); clearInterval(tick); $('#bar').style.width = '100%'; if (db) return sortedEvent(r); Object.assign(S, r); cacheEv(); setTimeout(swipe, 250); }
     catch (e) { clearInterval(tick); fail(e); $('.prog').remove(); $('#go').disabled = false; $('#go').textContent = '振り分ける'; }
   };
 }
