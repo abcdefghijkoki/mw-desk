@@ -262,9 +262,10 @@ table.t input,table.t select{background:var(--fill)}
 <script>
 // 通信先：Apps Script。画面がGitHub Pagesにあるときは fetch、Apps Script上で開いたときは google.script.run
 // バージョン：直したら上げる（大きな機能追加は 1.x、小さな修正は 1.0.x）
-const VERSION = '2.12.1';
+const VERSION = '2.13.0';
 // 更新履歴（新しい順）。直すたびに VERSION を上げて、ここに1行足す
 const CHANGES = [
+  ['2.13.0', '12/19', '「登録だけ／お礼メールも作る」を選べるように。AIが業種・規模・LinkedIn・会社SNSを調べる。携帯・住所・Webも読み取り、リード表を顧客データベースの形に整理'],
   ['2.12.1', '12/19', '開始日を前の日に変えると終了日が選べなかったのを修正'],
   ['2.12.0', '12/19', '複数日のイベントに対応（開始日〜終了日）。メールの「本日は／昨日は」も期間に合わせる'],
   ['2.11.0', '12/19', 'イベント・相手を削除できるように（左スワイプ／確認シート）。「リード」と「相手一覧」を「相手」に統合'],
@@ -372,7 +373,7 @@ const WIDE = () => !PHONE && matchMedia('(min-width: 900px)').matches;
 function phoneMode(on) { store.set('mw_phone', on ? '1' : ''); location.reload(); }
 // 読み込みに失敗したとき、真っ白にせず「もう一度」を出す
 const oops = (e, retry) => view(`<main><p class="err" style="font-size:14px">${esc(e.message || e)}</p><button class="btn2" onclick="${retry}">もう一度読み込む</button></main>`);
-const STATUS = { draft: '未承認', approved: '予約済', sent: '送信済' };
+const STATUS = { registered: '登録のみ', draft: '未承認', approved: '予約済', sent: '送信済' };
 const sendDay = () => { const n = new Date(); return n.getHours() * 60 + n.getMinutes() < 390 ? '今日' : '明日'; };
 // 送信予定の表示（時刻指定がなければ翌朝6:30）
 const sendLabel = c => {
@@ -595,7 +596,7 @@ function leads() {
       && (!LF.rank || (LF.rank === 'SA' ? l.rank === 'S' || l.rank === 'A' : l.rank === LF.rank))
       && (!LF.stage || l.stage === LF.stage)
       && ({ todo: !l.nextDone && l.next !== 'なし', late: late(l), done: l.nextDone, all: true })[LF.show]
-      && w.every(x => `${l.company} ${l.name} ${l.event} ${l.hot} ${l.memo || ''}`.toLowerCase().includes(x)))
+      && w.every(x => `${l.company} ${l.name} ${l.event} ${l.hot} ${l.memo || ''} ${l.industry || ''}`.toLowerCase().includes(x)))
       .sort((a, b) => ro(a.rank) - ro(b.rank) || (a.due || '9').localeCompare(b.due || '9') || b.date.localeCompare(a.date));
     const cnt = r => all.filter(l => l.rank === r).length;
     $('#lsum').textContent = !wide ? `${ls.length}人` : `${ls.length}人　確度 S:${cnt('S')}・A:${cnt('A')}・B:${cnt('B')}・C:${cnt('C')}　期限切れ ${all.filter(late).length}件`;
@@ -670,7 +671,15 @@ function renderContact(c) {
       <button class="btn" style="margin-top:12px" onclick="follow('${c.id}')">フォローメールを書く</button>
       ${(c.mails || []).map(y => `<div class="line"><span>${esc(y.subject)}<br><small class="note">${y.status === 'sent' ? '送信済み ' + jpTime(y.sentAt) : y.status === 'cancelled' ? '取り消し' : (y.error ? '⚠ ' + esc(y.error) : sendLabel(y) + ' に送信')}・${esc(y.by)}</small></span>
         ${y.status === 'approved' ? `<button class="btn2" style="width:auto;height:36px;padding:0 12px;font-size:14px;color:var(--red)" onclick="cancelFollow('${y.id}','${c.id}')">取り消す</button>` : ''}</div>`).join('')}</div>
-    <div>${row('氏名', c.name)}${row('社名', c.company)}${row('部署', c.dept)}${row('役職', c.title)}${row('メール', c.email)}${row('電話', c.phone)}</div>
+    <div>${row('氏名', c.name)}${row('会社名', c.company)}${row('部署', c.dept)}${row('役職', c.title)}${row('メール', c.email)}${row('電話（会社）', c.phone)}${row('携帯', c.mobile)}${row('住所', c.address)}</div>
+    ${(() => { const R = c.research || {}, lk = (t, u) => u ? `<a class="line" href="${esc(u)}" target="_blank" rel="noopener" style="text-decoration:none;color:inherit"><span class="note">${t}</span><span style="color:var(--tint);text-align:right;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:65%">${esc(u.replace(/^https?:\/\/(www\.)?/, ''))}</span></a>` : '';
+      const any = R.industry || R.size || R.summary || c.url || Object.keys(R).some(k => /link|^x$|insta|face/i.test(k) && R[k]);
+      return `<div><div class="h2"><span>会社・SNS</span><span>${R.at ? 'AIが調べた情報' : ''}</span></div>
+        ${R.summary ? `<p style="font-size:15px;line-height:1.7;margin:10px 0 0">${esc(R.summary)}</p>` : ''}
+        <div style="margin-top:10px">${row('業種', R.industry)}${row('規模', R.size)}${lk('Webサイト', c.url || R.web)}${lk('LinkedIn（本人）', R.linkedin)}${lk('LinkedIn（会社）', R.companyLinkedin)}${lk('X', R.x)}${lk('Instagram', R.instagram)}${lk('Facebook', R.facebook)}</div>
+        ${!any && R.at ? '<span class="note" style="text-align:left;display:block">公開情報が見つかりませんでした</span>' : ''}
+        <button class="btn2" id="rsbtn" style="margin-top:10px" onclick="doResearch('${c.id}')">${R.at ? 'もう一度調べる' : 'AIで会社の情報を調べる'}</button>
+        ${R.at ? '<span class="note" style="text-align:left;display:block;margin-top:6px">AIが公開情報から調べたものです。違っていることもあるので、使う前に確かめてください</span>' : ''}</div>`; })()}
     <div>${row('イベント', `${c.eventName || ''}（${c.eventDate || ''}）`)}${row('担当', c.by)}${row('ターゲット区分', c.target)}${row('事業', c.biz)}${row('送信状態', STATUS[c.status])}${row('熱い理由', c.hot)}</div>
     ${c.met && c.met.length ? `<div class="note" style="text-align:left">ほかに会ったイベント：${esc(c.met.join('、'))}</div>` : ''}
     ${c.note ? `<div><div class="h2">話した内容（AIの要約）</div><p style="font-size:15px;line-height:1.7;margin:10px 0 0">${esc(c.note)}</p></div>` : ''}
@@ -741,6 +750,8 @@ function newEvent() {
   const d = new Date(); const iso = new Date(d - d.getTimezoneOffset() * 6e4).toISOString().slice(0, 10);
   view(head('イベント作成', '', 'home()') + `<main>
     <span class="reqnote">名前だけ入れれば始められます</span>
+    <div><span class="lab">使い方</span><div class="seg" id="emode" role="radiogroup" aria-label="使い方">
+      <button type="button" class="${(store.get('mw_mode') || 'db') === 'db' ? 'on' : ''}" data-m="db">登録だけ</button><button type="button" class="${store.get('mw_mode') === 'mail' ? 'on' : ''}" data-m="mail">お礼メールも作る</button></div></div>
     <div><label for="n" class="req">イベント名</label><input id="n" required aria-required="true" placeholder="外国人雇用セミナー2026"></div>
     <details class="more"><summary>詳しい設定（任意）：日付・メンバー・熱さ・Slack など</summary><div class="morebox">
     <div class="row"><div><label for="d" class="req">開始日</label><input id="d" type="date" value="${iso}"></div><div><label for="de">終了日<small class="note">（複数日のとき）</small></label><input id="de" type="date" min="${iso}" aria-label="終了日"></div></div>
@@ -755,10 +766,11 @@ function newEvent() {
       <label class="sw">終了報告をSlackにも投稿する<input type="checkbox" checked onchange="F.slackReport=this.checked"></label></div>
     </div></details>
   </main><div class="foot"><button class="btn" id="go">作成する</button><span class="note">Driveのフォルダは、承認が終わったあと自動で作ります</span></div>`);
+  document.querySelectorAll('#emode button').forEach(b => b.onclick = () => { store.set('mw_mode', b.dataset.m); document.querySelectorAll('#emode button').forEach(x => x.classList.toggle('on', x === b)); });
   // 終了日は開始日より後だけ選べる（開始日を変えたら合わせて動く。過去のイベントも登録できる）
   $('#d').onchange = () => { const d = $('#d').value; $('#de').min = d; if ($('#de').value && $('#de').value <= d) $('#de').value = ''; };
   $('#go').onclick = () => {
-    Object.assign(F, { id: uuid(), name: $('#n').value.trim(), date: $('#d').value, dateEnd: $('#de').value > $('#d').value ? $('#de').value : '', fee: $('#fee').value, targets: $('#tg').value, url: $('#url').value.trim() });
+    Object.assign(F, { id: uuid(), mode: ($('#emode .on') || {}).dataset?.m || 'db', name: $('#n').value.trim(), date: $('#d').value, dateEnd: $('#de').value > $('#d').value ? $('#de').value : '', fee: $('#fee').value, targets: $('#tg').value, url: $('#url').value.trim() });
     if (!F.name || !F.date) return fail(new Error('イベント名と日付を入れてください'));
     S.ev = Object.assign({ memos: [], photos: 0, reports: {}, folderId: '' }, F); S.contacts = []; S.total = 0;
     S.events = [S.ev].concat(S.events || []);
@@ -776,21 +788,23 @@ function renderEvent(keepScroll = false) {
   const drafts = cards.filter(c => c.status === 'draft').length;
   view(head(ev.name, evDate(ev), 'home()') + `<main>
     ${ev.auto ? `<button class="item" onclick="renameEv()" style="background:var(--tintbg);box-shadow:none;color:var(--tint)">✎ イベント名をつける<small>いまは「${esc(ev.name)}」。あとから付けてもOK</small></button>` : ''}
-    ${steps(ev, cards)}
+    <div><div class="seg" role="radiogroup" aria-label="使い方">
+      <button class="${ev.mode === 'db' ? 'on' : ''}" onclick="setMode('db')">登録だけ</button><button class="${ev.mode !== 'db' ? 'on' : ''}" onclick="setMode('mail')">お礼メールも作る</button></div></div>
+    ${ev.mode === 'db' ? '' : steps(ev, cards)}
     <div class="h2"><span>名刺・写真</span><span>名刺 ${cards.length}・写真 ${ev.photos}</span></div>
     <label class="drop${upBusy(id) ? ' busy' : ''}" for="up" id="dropt">${upLabel(id)}</label>
     <input id="up" type="file" accept="image/*,.heic,.heif" multiple style="display:none">
     <div id="cards">${(UPQ[id] || []).map(upRow).join('')}
-    ${cards.map(c => `<div class="mrow"><button class="mdel" onclick="delCard('${c.id}')">削除</button><div class="line crow" data-c="${c.id}" onclick="openCard('${c.id}')">${thumb(c, 'th')}<span class="cn">${esc(c.company || '社名未読取')} ${esc(c.name)}</span><span class="tag">${STATUS[c.status]}</span></div></div>`).join('')}</div>
+    ${cards.map(c => `<div class="mrow"><button class="mdel" onclick="delCard('${c.id}')">削除</button><div class="line crow" data-c="${c.id}" onclick="${c.status === 'registered' ? `contact('${c.id}','openEvent(\'${id}\')')` : `openCard('${c.id}')`}">${thumb(c, 'th')}<span class="cn">${esc(c.company || '社名未読取')} ${esc(c.name)}</span><span class="tag">${STATUS[c.status]}</span></div></div>`).join('')}</div>
     ${cards.some(c => c.status !== 'draft') ? `<button class="btn2" onclick="done()">送信予約を見る</button>` : ''}
     <div class="h2">会場メモ</div>
     ${ev.memos.map((m, j) => `<div class="mrow"><button class="mdel" onclick="delMemo(${j})">削除</button><div class="memo" data-j="${j}"><span>${esc(m.t)}</span><div>${esc(m.text)}</div></div></div>`).join('')}
     <div class="add"><input id="memo" placeholder="メモを追加（キーボードのマイクで話せます）"><button id="addm">追加</button></div>
     ${ev.auto ? '' : `<button class="btn2" onclick="renameEv()" style="font-size:15px">イベント名を変える</button>`}
     <button class="danger" onclick="delEvent('${ev.id}')">イベントを削除</button>
-  </main><div class="foot">
+  </main>${ev.mode === 'db' ? `<div class="foot"><span class="note">登録だけのイベントです。名刺は Drive とリード表に自動で入り、会社の情報もAIが調べます</span><button class="btn" onclick="leads()">相手の一覧を見る</button></div>` : `<div class="foot">
     <span class="note">${drafts ? `未承認 ${drafts}人。会場メモ ${ev.memos.length}件をもとに、残りを話して仕上げます` : '名刺を取り込むと次に進めます'}</span>
-    <button class="btn" ${drafts ? '' : 'disabled'} onclick="talk()">まとめて話して仕上げる</button></div>`, false, keepScroll);
+    <button class="btn" ${drafts ? '' : 'disabled'} onclick="talk()">まとめて話して仕上げる</button></div>`}`, false, keepScroll);
   // 左にスワイプで「削除」ボタンを出す（スワイプだけでは消えない）
   document.querySelectorAll('.memo[data-j], .crow').forEach(row => {
     let x0 = null, dx = 0;
@@ -809,6 +823,22 @@ function renderEvent(keepScroll = false) {
   $('#addm').onclick = addMemo;
   $('#memo').onkeydown = e => { if (e.key === 'Enter' && !e.isComposing) addMemo(); };
   $('#up').onchange = e => { const files = [...e.target.files]; e.target.value = ''; if (files.length) enqueue(id, files); };
+}
+
+// ───── モード切替・AIリサーチ ─────
+async function setMode(mode) {
+  const ev = S.ev; if ((ev.mode || 'mail') === mode) return;
+  if (mode === 'db' && S.contacts.some(c => c.status === 'draft') && !await sheet('登録だけに切り替えますか？', '未承認のお礼メールの下書きは使わなくなります（送信済み・予約中のメールはそのままです）。', '切り替える')) return;
+  const before = ev.mode; ev.mode = mode; haptic(); renderEvent(true);
+  try { const d = await ready(ev.id).then(() => run('api_setMode', ev.id, mode)); Object.assign(S, d); S.ev.mode = mode; cacheEv(); renderEvent(true); }
+  catch (e) { ev.mode = before; renderEvent(true); fail(e); }
+}
+let RQ = Promise.resolve();
+const researchSoon = id => { RQ = RQ.then(() => run('api_research', id)).catch(() => {}); };
+async function doResearch(id) {
+  const b = $('#rsbtn'); if (b) { b.disabled = true; b.textContent = '調べています…（30秒ほど）'; }
+  try { const c = await run('api_research', id); cset('contact:' + id, Object.assign(cget('contact:' + id) || {}, c)); contact(id); toast('会社の情報を更新しました'); }
+  catch (e) { fail(e); if (b) { b.disabled = false; b.textContent = 'もう一度調べる'; } }
 }
 
 // ───── 削除（iPhoneの操作と同じ：左にスワイプ → 削除。確認は下から出るシート） ─────
@@ -937,7 +967,7 @@ async function importCards(files) {
   const d = new Date(), iso = new Date(d - d.getTimezoneOffset() * 6e4).toISOString().slice(0, 10);
   let ev = (S.events || []).find(e => e.auto && e.date === iso && (e.members || []).includes(S.me));
   if (!ev) {
-    ev = { id: uuid(), name: `${d.getMonth() + 1}/${d.getDate()}の名刺`, date: iso, members: [S.me], heat: 'B', auto: true, slack: false, sokuho: false, slackReport: false, memos: [], photos: 0, reports: {}, folderId: '' };
+    ev = { id: uuid(), name: `${d.getMonth() + 1}/${d.getDate()}の名刺`, date: iso, members: [S.me], heat: 'B', auto: true, mode: store.get('mw_mode') || 'db', slack: false, sokuho: false, slackReport: false, memos: [], photos: 0, reports: {}, folderId: '' };
     S.events = [ev].concat(S.events || []);
     CREATING[ev.id] = bg(run('api_createEvent', ev).then(r => { Object.assign(ev, r); cacheEv(); }), () => home());
     S.ev = ev; S.contacts = []; S.total = 0; renderEvent();
@@ -950,7 +980,11 @@ function importChooser() {
   const d = new Date(), iso = new Date(d - d.getTimezoneOffset() * 6e4).toISOString().slice(0, 10), near = e => new Date(iso) - new Date(e.dateEnd || e.date) <= 30 * 864e5 && new Date(e.date) - new Date(iso) <= 30 * 864e5;
   const mine = (S.events || []).filter(e => !e.solo && near(e)), team = (S.team || []).filter(near);
   const it = (k, t, sub) => `<label class="item" for="cup" onclick="IMP=${esc(JSON.stringify(k))}" style="cursor:pointer">${t}<small>${sub}</small></label>`;
+  const md = store.get('mw_mode') || 'db';
   view(head('名刺を取り込む', 'どこに入れますか？', 'home()') + `<main>
+    <div><div class="seg" id="imode" role="radiogroup" aria-label="使い方">
+      <button class="${md === 'db' ? 'on' : ''}" data-m="db">登録だけ</button><button class="${md === 'mail' ? 'on' : ''}" data-m="mail">お礼メールも作る</button></div>
+      <span class="note" id="imnote" style="text-align:left;display:block;margin-top:8px">${md === 'db' ? '名刺を読み取って、Drive とリード表に入れます。会社の情報もAIが調べます' : '名刺を読み取ったあと、話した内容からAIがお礼メールを作ります'}</span></div>
     ${it({ t: 'today' }, '📷 今日の名刺に入れる', 'イベント名はあとで付けられます')}
     ${mine.length ? `<div class="h2">参加中のイベント</div>${mine.map(e => it({ t: 'ev', id: e.id }, esc(e.name), `${evDate(e)}・${esc(e.members.join('、'))}`)).join('')}` : ''}
     ${team.length ? `<div class="h2">チームのイベントに参加して追加</div>${team.map(e => it({ t: 'join', id: e.id }, esc(e.name), `${evDate(e)}・作成 ${esc(e.members[0] || '')}　タップで参加`)).join('')}` : ''}
@@ -958,6 +992,11 @@ function importChooser() {
     <input id="cup" type="file" accept="image/*,.heic,.heif" multiple style="display:none">
   </main>`);
   $('#cup').onchange = e => { const f = [...e.target.files]; e.target.value = ''; if (f.length) doImport(IMP, f); };
+  document.querySelectorAll('#imode button').forEach(b => b.onclick = () => {
+    store.set('mw_mode', b.dataset.m); haptic();
+    document.querySelectorAll('#imode button').forEach(x => x.classList.toggle('on', x === b));
+    $('#imnote').textContent = b.dataset.m === 'db' ? '名刺を読み取って、Drive とリード表に入れます。会社の情報もAIが調べます' : '名刺を読み取ったあと、話した内容からAIがお礼メールを作ります';
+  });
 }
 async function doImport(k, files) {
   if (!k || k.t === 'today') return importCards(files);
@@ -969,8 +1008,9 @@ async function doImport(k, files) {
     toast(`「${ev.name}」に参加しました`);
     k = { t: 'ev', id: ev.id };
   }
-  const ev = S.events.find(e => e.id === k.id);
+  const ev = S.events.find(e => e.id === k.id), want = store.get('mw_mode') || 'db';
   S.ev = ev; S.contacts = []; renderEvent(); openEvent(ev.id);
+  if ((ev.mode || 'mail') !== want) { ev.mode = want; await ready(ev.id).then(() => run('api_setMode', ev.id, want)).catch(fail); }
   enqueue(ev.id, files);
 }
 
@@ -1079,7 +1119,7 @@ async function upWorker(id) {
       const r = await run('api_upload', id, img.b64, img.mime);
       UPQ[id] = UPQ[id].filter(x => x !== u); UPS[id].done++; haptic();
       if (r.type === 'photo') { if (S.ev && S.ev.id === id) S.ev.photos++; toast('会場写真として保存しました', 1500); }
-      else if (S.ev && S.ev.id === id) S.contacts.push(r);
+      else { if (S.ev && S.ev.id === id) S.contacts.push(r); if (r.company || r.name) researchSoon(r.id); }
       cacheEv(); refreshUp(id, false, u, r);
     } catch (err) { u.st = 'ng'; u.err = err.message || String(err); UPS[id].done++; refreshUp(id, false, u); }
   }
