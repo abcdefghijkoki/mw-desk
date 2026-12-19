@@ -267,9 +267,10 @@ table.mini td{padding:9px 6px}table.mini td:nth-child(2){min-width:150px}
 <script>
 // 通信先：Apps Script。画面がGitHub Pagesにあるときは fetch、Apps Script上で開いたときは google.script.run
 // バージョン：直したら上げる（大きな機能追加は 1.x、小さな修正は 1.0.x）
-const VERSION = '2.22.0';
+const VERSION = '2.23.0';
 // 更新履歴（新しい順）。直すたびに VERSION を上げて、ここに1行足す
 const CHANGES = [
+  ['2.23.0', '12/19', '名刺を取り込んだ直後に、登録済みの相手と重複していないか知らせる。その場で統合するか、別人として残すかを選べる'],
   ['2.22.0', '12/19', 'ダッシュボードにコンタクト一覧を追加。どの画面でもアイコンを押すと、入力内容を保存してホームに戻る'],
   ['2.21.1', '12/19', '「Claudeで仕上げる」で空白のページが開く不具合を修正'],
   ['2.21.0', '12/19', 'メール作成画面から自分のClaudeで仕上げられるように。画面の表記を全面的に見直し'],
@@ -1102,7 +1103,7 @@ async function mergeInto(id, drop) {
   try { [a, b] = await Promise.all([run('api_contact', id), run('api_contact', drop)]); } catch (e) { return fail(e); }
   const nm = y => `${y.name || '氏名未設定'}（${y.company || '会社名未設定'}・${y.eventName || ''}）`;
   if (!await sheet('コンタクトを統合しますか？', `統合先：${nm(a)}\n統合元：${nm(b)}\n\n空欄は補完し、異なる情報はメモに残します。名刺画像・アクティビティ・メール履歴も引き継がれます。${b.status === 'draft' ? '統合元のお礼メールの下書きは削除されます。' : ''}この操作は取り消せません。`, '統合する')) return;
-  toast('統合しています…');
+  toast('統合しています…（取り込んだ直後は30秒ほどかかります）', 90000);
   try { await run('api_mergeContact', id, drop); ['leads', 'contact:' + id, 'contact:' + drop].forEach(cdel); haptic(); toast('統合しました'); contact(id); }
   catch (e) { fail(e); }
 }
@@ -1303,7 +1304,7 @@ async function quickRead(f) {
     Q.card = c; haptic();
     $('#qdrop').classList.remove('busy');
     $('#qdrop').innerHTML = `${svg(IC.camera, 1.7)}<span>再スキャン</span>`;
-    $('#qcard').innerHTML = `<div class="qres"><img class="th" src="${url}" alt=""><div><small>${esc([c.company, c.dept, c.title].filter(Boolean).join('・') || '会社名未取得')}</small><b>${esc(c.name || '氏名未取得')} 様</b><small>${esc(c.email || 'メールアドレス未取得（後から編集できます）')}</small></div></div>`;
+    $('#qcard').innerHTML = `<div class="qres"><img class="th" src="${url}" alt=""><div><small>${esc([c.company, c.dept, c.title].filter(Boolean).join('・') || '会社名未取得')}</small><b>${esc(c.name || '氏名未取得')} 様</b><small>${esc(c.email || 'メールアドレス未取得（後から編集できます）')}</small></div></div>${(c.dups || []).length ? `<p class="note" style="text-align:left">${esc(c.dups[0].name || c.name)}さんは登録済みの可能性があります（${esc([c.dups[0].company, c.dups[0].event].filter(Boolean).join('・'))}）。送信したあと、相手の画面で統合できます</p>` : ''}`;
     $('#qgo').disabled = false;
   } catch (e) {
     fail(e);
@@ -1368,11 +1369,12 @@ async function upWorker(id) {
       else {
         if (S.ev && S.ev.id === id) S.contacts.push(r, ...(r.more || []));
         if (r.more) toast(`1枚の写真から${r.more.length + 1}人を登録しました`);
+        if ([r, ...(r.more || [])].some(c => (c.dups || []).length)) UPS[id].dup = (UPS[id].dup || 0) + 1;
       }
       cacheEv(); refreshUp(id, false, u, r);
     } catch (err) { u.st = 'ng'; u.err = err.message || '写真を読み込めませんでした。もう一度選んでください'; UPS[id].done++; refreshUp(id, false, u); }
   }
-  if (--UPWORK === 0) { UPLOADING = false; UPS[id] = { total: 0, done: 0 }; run('api_organizeSoon').catch(() => {}); const ng = (UPQ[id] || []).length; toast(ng ? `${ng}枚をアップロードできませんでした。タップで再試行できます` : 'スキャンが完了しました', 3000); if (S.ev && S.ev.id === id && !busy()) renderEvent(true); }
+  if (--UPWORK === 0) { UPLOADING = false; const dup = UPS[id].dup; UPS[id] = { total: 0, done: 0 }; run('api_organizeSoon').catch(() => {}); const ng = (UPQ[id] || []).length; toast(ng ? `${ng}枚をアップロードできませんでした。タップで再試行できます` : dup ? `登録済みの可能性がある名刺が${dup}枚あります` : 'スキャンが完了しました', ng || dup ? 5000 : 3000); if (S.ev && S.ev.id === id && !busy()) renderEvent(true); }
 }
 function retryUp(n) {
   const id = S.ev.id, u = (UPQ[id] || []).find(x => x.n === n); if (!u) return;
@@ -1390,7 +1392,15 @@ function refreshUp(id, added, u, r) {
 }
 
 // 名刺1人分の行（登録だけの相手は詳細へ、メールを作成相手は編集へ）
-const cardRow = (c, cls = '') => `<div class="mrow"><button class="mdel" onclick="delCard('${c.id}')">削除</button><div class="line crow ${cls}" data-c="${c.id}" onclick="${c.status === 'registered' ? `contact('${c.id}','openEvent(\\'${c.eventId}\\')')` : `openCard('${c.id}')`}">${thumb(c, 'th')}<span class="cn">${esc(c.company || '会社名未取得')} ${esc(c.name)}</span><span class="tag">${STATUS[c.status]}</span></div></div>`;
+// 登録済みの相手と重複していそうなときの知らせ（自動では統合しない）
+const dupBox = c => (c.dups || []).map(y => `<div class="dupb" role="status" style="background:var(--tintbg);border-radius:14px;padding:12px 14px;margin:8px 0;font-size:15px;line-height:1.6"><b>${esc(y.name || c.name)}さんは登録済みの可能性があります</b><br><small class="note">${esc([y.company, y.event, y.by && y.by + 'が登録'].filter(Boolean).join('・'))}</small>
+  <div style="display:flex;gap:8px;margin-top:10px"><button class="btn2" style="flex:1;height:44px;font-size:15px" onclick="CBACK='openEvent(\\'${c.eventId}\\')';mergeInto('${y.id}','${c.id}')">統合する</button><button class="btn2" style="flex:1;height:44px;font-size:15px" onclick="notDup('${c.id}','${y.id}')">別人として残す</button></div></div>`).join('');
+function notDup(id, other) {
+  const c = S.contacts.find(x => x.id === id), before = c.dups;
+  c.dups = before.filter(y => y.id !== other); cacheEv(); renderEvent(true); cdel('contact:' + id); cdel('contact:' + other);
+  bg(run('api_notDup', id, other), () => { c.dups = before; cacheEv(); renderEvent(true); });
+}
+const cardRow = (c, cls = '') => `${dupBox(c)}<div class="mrow"><button class="mdel" onclick="delCard('${c.id}')">削除</button><div class="line crow ${cls}" data-c="${c.id}" onclick="${c.status === 'registered' ? `contact('${c.id}','openEvent(\\'${c.eventId}\\')')` : `openCard('${c.id}')`}">${thumb(c, 'th')}<span class="cn">${esc(c.company || '会社名未取得')} ${esc(c.name)}</span><span class="tag">${STATUS[c.status]}</span></div></div>`;
 
 // オンにした機能だけを上から順に並べる
 function steps(ev, cards) {
