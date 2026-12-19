@@ -262,9 +262,10 @@ table.t input,table.t select{background:var(--fill)}
 <script>
 // 通信先：Apps Script。画面がGitHub Pagesにあるときは fetch、Apps Script上で開いたときは google.script.run
 // バージョン：直したら上げる（大きな機能追加は 1.x、小さな修正は 1.0.x）
-const VERSION = '2.12.0';
+const VERSION = '2.12.1';
 // 更新履歴（新しい順）。直すたびに VERSION を上げて、ここに1行足す
 const CHANGES = [
+  ['2.12.1', '12/19', '開始日を前の日に変えると終了日が選べなかったのを修正'],
   ['2.12.0', '12/19', '複数日のイベントに対応（開始日〜終了日）。メールの「本日は／昨日は」も期間に合わせる'],
   ['2.11.0', '12/19', 'イベント・相手を削除できるように（左スワイプ／確認シート）。「リード」と「相手一覧」を「相手」に統合'],
   ['2.10.0', '12/17', 'フォローメール（テンプレを選んで自由に直して送る・予約・取り消し）'],
@@ -742,7 +743,7 @@ function newEvent() {
     <span class="reqnote">名前だけ入れれば始められます</span>
     <div><label for="n" class="req">イベント名</label><input id="n" required aria-required="true" placeholder="外国人雇用セミナー2026"></div>
     <details class="more"><summary>詳しい設定（任意）：日付・メンバー・熱さ・Slack など</summary><div class="morebox">
-    <div class="row"><div><label for="d" class="req">開始日</label><input id="d" type="date" value="${iso}"></div><div><label for="de">終了日<small class="note">（複数日のとき）</small></label><input id="de" type="date" min="${iso}"></div></div>
+    <div class="row"><div><label for="d" class="req">開始日</label><input id="d" type="date" value="${iso}"></div><div><label for="de">終了日<small class="note">（複数日のとき）</small></label><input id="de" type="date" min="${iso}" aria-label="終了日"></div></div>
     <div class="row"><div><label for="fee">参加費</label><input id="fee" placeholder="0円"></div><div></div></div>
     <div><span class="lab">参加メンバー</span><div class="pills">${S.members.map(m => `<button type="button" class="pill ${m === S.me ? 'on' : ''}" onclick="F.members=F.members.includes(this.textContent)?F.members.filter(x=>x!==this.textContent):[...F.members,this.textContent];this.classList.toggle('on')">${esc(m)}</button>`).join('')}</div></div>
     <div><span class="lab">熱さ</span><div class="seg">${['S','A','B'].map(h => `<button type="button" class="${h === 'A' ? 'on' : ''}" onclick="F.heat='${h}';[...this.parentNode.children].forEach(b=>b.classList.toggle('on',b===this))">${h}</button>`).join('')}</div></div>
@@ -754,6 +755,8 @@ function newEvent() {
       <label class="sw">終了報告をSlackにも投稿する<input type="checkbox" checked onchange="F.slackReport=this.checked"></label></div>
     </div></details>
   </main><div class="foot"><button class="btn" id="go">作成する</button><span class="note">Driveのフォルダは、承認が終わったあと自動で作ります</span></div>`);
+  // 終了日は開始日より後だけ選べる（開始日を変えたら合わせて動く。過去のイベントも登録できる）
+  $('#d').onchange = () => { const d = $('#d').value; $('#de').min = d; if ($('#de').value && $('#de').value <= d) $('#de').value = ''; };
   $('#go').onclick = () => {
     Object.assign(F, { id: uuid(), name: $('#n').value.trim(), date: $('#d').value, dateEnd: $('#de').value > $('#d').value ? $('#de').value : '', fee: $('#fee').value, targets: $('#tg').value, url: $('#url').value.trim() });
     if (!F.name || !F.date) return fail(new Error('イベント名と日付を入れてください'));
