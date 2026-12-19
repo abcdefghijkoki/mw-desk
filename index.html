@@ -263,9 +263,10 @@ table.t input,table.t select{background:var(--fill)}
 <script>
 // 通信先：Apps Script。画面がGitHub Pagesにあるときは fetch、Apps Script上で開いたときは google.script.run
 // バージョン：直したら上げる（大きな機能追加は 1.x、小さな修正は 1.0.x）
-const VERSION = '2.19.0';
+const VERSION = '2.20.0';
 // 更新履歴（新しい順）。直すたびに VERSION を上げて、ここに1行足す
 const CHANGES = [
+  ['2.20.0', '12/19', '設定に「AIとつなぐ」を追加。AI用の鍵を作って、自分のClaudeに貼るだけでつながる。鍵はいつでも無効にできる'],
   ['2.19.0', '12/19', '自分のClaudeとMW Deskをつなげるように（検索・記録・状態の更新・メールの下書き）。AIの下書きはホームで確認して送る。AIが変えた内容の履歴'],
   ['2.18.0', '12/19', '相手の会社名・氏名・メール・電話などを編集。重複した相手を1件に統合（同じ人らしい相手がいれば知らせる）'],
   ['2.17.0', '12/19', '1枚の写真に名刺が何枚か写っていても全員を登録。iPhoneの写真（HEIC）がパソコンでも表示されるように。名刺の画像をタップで拡大。会場メモに書いた人の名前。送れなかったときは理由を表示'],
@@ -764,6 +765,32 @@ function renderContact(c) {
 function settings() {
   swr('settings', 'api_settings', [], renderSettings, e => { fail(e); home(); }, WIDE());
 }
+// AI用の鍵（Claude のコネクタの「API key」に貼る）。鍵が見えるのは作った直後の1回だけ
+const aiKeyBox = at => `<div class="h2">AIとつなぐ</div>
+  <span class="note" style="display:block;text-align:left;margin:8px 4px 12px">${at ? `鍵は作成済みです（${jpTime(at)}）` : '自分のClaudeからMW Deskを使うための鍵を作ります'}</span>
+  <button class="btn2" onclick="makeAiKey(${!!at})">${at ? '鍵を作り直す' : 'AI用の鍵を作る'}</button>
+  ${at ? `<button class="btn2" style="margin-top:10px;color:var(--red)" onclick="dropAiKey()">鍵を無効にする</button>` : ''}`;
+async function makeAiKey(again) {
+  if (again && !await sheet('鍵を作り直しますか？', '今の鍵は使えなくなります。Claudeに新しい鍵を貼り直してください。', '作り直す')) return;
+  try {
+    const r = await run('api_makeAiKey'); cdel('settings');
+    if ($('#aik')) $('#aik').innerHTML = aiKeyBox(r.at);
+    const d = document.createElement('div'); d.className = 'sheet'; d.setAttribute('role', 'dialog'); d.setAttribute('aria-modal', 'true');
+    d.innerHTML = `<div><div class="grp"><div class="msg"><b>AI用の鍵ができました</b>この鍵が見えるのは今だけです。パスワードと同じなので、Slackやチャットには貼らないでください。</div>
+      <div style="padding:0 16px 14px"><input id="aikey" readonly aria-label="AI用の鍵" value="${esc(r.key)}" onclick="this.select()"></div><button class="x" style="color:var(--tint)">鍵をコピー</button></div>
+      <div class="grp"><button class="cancel">閉じる</button></div></div>`;
+    d.querySelector('.x').onclick = async () => {
+      try { await navigator.clipboard.writeText(r.key); toast('コピーしました'); d.querySelector('.x').textContent = 'コピーしました'; }
+      catch (e) { $('#aikey').select(); toast('選択しました。⌘C でコピーしてください'); }
+    };
+    d.querySelector('.cancel').onclick = () => d.remove();
+    document.body.appendChild(d); d.querySelector('.x').focus();
+  } catch (e) { fail(e); }
+}
+async function dropAiKey() {
+  if (!await sheet('鍵を無効にしますか？', 'この鍵でつないだAIは、MW Deskを使えなくなります。', '無効にする')) return;
+  try { await run('api_dropAiKey'); cdel('settings'); if ($('#aik')) $('#aik').innerHTML = aiKeyBox(''); toast('鍵を無効にしました'); } catch (e) { fail(e); }
+}
 function renderSettings(st) {
   const cur = store.get('mw_theme') || 'blue';
   view((WIDE() ? bar('settings') : head('設定', st.name, 'home()')) + `<main>
@@ -777,6 +804,7 @@ function renderSettings(st) {
     <div><label for="web">MiraiWayのWebサイト</label><input id="web" type="url" value="${esc(st.web)}" placeholder="12月の公開後に入れる"></div>
     <div><label for="sns">SNS</label><input id="sns" value="${esc(st.sns)}" placeholder="例）Instagram：@miraiway"></div>
     <div><div class="h2">署名のプレビュー</div><div class="mail" style="max-height:none;-webkit-mask-image:none;mask-image:none">${esc(st.preview)}</div></div>
+    <div id="aik">${aiKeyBox(st.aiKeyAt)}</div>
     <span class="note">氏名を変えるときは、管理者が members シートで直します</span>
     <button class="btn2" onclick="login()">メンバーを切り替える</button>
   </main><div class="foot"><button class="btn" id="go">保存する</button></div>`, WIDE());
