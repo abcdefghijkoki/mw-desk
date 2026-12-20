@@ -273,9 +273,10 @@ table.t td.no,.no{color:var(--sub);font-size:13px;font-weight:400;font-variant-n
 <script>
 // 通信先：Apps Script。画面がGitHub Pagesにあるときは fetch、Apps Script上で開いたときは google.script.run
 // バージョン：直したら上げる（大きな機能追加は 1.x、小さな修正は 1.0.x）
-const VERSION = '2.26.0';
+const VERSION = '2.26.1';
 // 更新履歴（新しい順）。直すたびに VERSION を上げて、ここに1行足す
 const CHANGES = [
+  ['2.26.1', '12/20', '設定の「AI連携」に、AIごとの接続方法を表示'],
   ['2.26.0', '12/20', 'イベント以外で知り合った人も登録できるように（接点を記録・名刺なしでも可）。Claude・ChatGPTなどのAIから新しいコンタクトを登録。ChatGPTとGeminiからも接続できるように'],
   ['2.25.0', '12/20', 'イベントの参加メンバーを後から変更できるように。イベントレポートは任意になり、未提出の表示を廃止'],
   ['2.24.1', '12/20', 'ダッシュボードのコンタクト一覧を、横にスクロールせずに全部の列が見えるように。メンバー表の「未提出」は「レポート未提出」に変更'],
@@ -860,8 +861,8 @@ function setAi(v) {
 const aiKeyBox = at => `<div class="h2">AI連携</div>
   <span class="note" style="display:block;text-align:left;margin:8px 4px 12px">自分のAIから、コンタクトの検索・登録・更新、メールの下書きができます。使える機能はどのAIでも同じです</span>
   <label for="aiurl">接続先URL</label><div class="add"><input id="aiurl" readonly value="${API_URL}/mcp" onclick="this.select()"><button type="button" onclick="copyAiUrl()">コピー</button></div>
-  <span class="note" style="display:block;text-align:left;margin:8px 4px 16px">Claude・ChatGPT・Geminiのコネクタ追加画面にこのURLを貼り付け、開いた画面で名前とチームコードを入力します</span>
-  <span class="note" style="display:block;text-align:left;margin:8px 4px 12px">${at ? `アクセスキー発行済み（${jpTime(at)}）` : 'キーの入力を求めるAIでは、アクセスキーを使います'}</span>
+  <span class="note" style="display:block;text-align:left;margin:8px 4px 16px"><b>ChatGPT・Gemini</b>：コネクタ（カスタムアプリ）の追加画面にURLを貼り付け、開いた画面で名前とチームコードを入力<br><b>Claude</b>：コネクタの追加画面にURLを貼り付け、サインイン方法「API key」にアクセスキーを入力</span>
+  <span class="note" style="display:block;text-align:left;margin:8px 4px 12px">${at ? `アクセスキー発行済み（${jpTime(at)}）` : 'Claudeや、キーの入力を求めるAIで使います'}</span>
   <button class="btn2" onclick="makeAiKey(${!!at})">${at ? 'アクセスキーを再発行' : 'アクセスキーを発行'}</button>
   ${at ? `<button class="btn2" style="margin-top:10px;color:var(--red)" onclick="dropAiKey()">アクセスキーを無効化</button>` : ''}`;
 async function copyAiUrl() {
