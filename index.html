@@ -255,8 +255,14 @@ table.t td.n,table.t td:first-child{white-space:nowrap}
 table.t td.n{text-align:right;font-variant-numeric:tabular-nums}
 table.t tr.go{cursor:pointer}table.t tr.go:hover td{background:var(--fill)}
 table.t input,table.t select{background:var(--fill)}
-table.mini td{padding:9px 6px}table.mini td:nth-child(3){min-width:150px}table.t td.no,.no{color:var(--sub);font-size:13px;font-weight:400;font-variant-numeric:tabular-nums}.no{margin-right:8px}.cnt{font-size:22px;font-weight:700;color:var(--ink)}
-@media (max-width:1100px){.kpis{grid-template-columns:repeat(3,minmax(0,1fr))}.cols{grid-template-columns:1fr}}
+/* ダッシュボードの一覧：列の幅を決めて、横スクロールなしで収める（残りの幅はコンタクトの列） */
+table.mem th,table.mem td{padding-left:5px;padding-right:5px}table.mem td:first-child{white-space:normal}table.mem th:not(:first-child){text-align:right}
+table.mini{table-layout:fixed}table.mini th{padding:8px 5px}table.mini td{padding:9px 5px}
+table.mini select,table.mini input:not([type=checkbox]){width:100%!important;min-width:0!important;padding:0 8px!important}
+table.mini th:nth-child(1){width:34px}table.mini th:nth-child(2){width:54px}table.mini th:nth-child(4){width:108px}table.mini th:nth-child(5){width:122px}table.mini th:nth-child(6){width:134px}table.mini th:nth-child(7){width:38px}table.mini th:nth-child(8){width:72px}
+table.t td.no,.no{color:var(--sub);font-size:13px;font-weight:400;font-variant-numeric:tabular-nums}.no{margin-right:8px}.cnt{font-size:22px;font-weight:700;color:var(--ink)}
+@media (max-width:1200px){.cols{grid-template-columns:minmax(0,1fr)}}
+@media (max-width:1100px){.kpis{grid-template-columns:repeat(3,minmax(0,1fr))}}
 </style>
 </head>
 <body>
@@ -267,9 +273,10 @@ table.mini td{padding:9px 6px}table.mini td:nth-child(3){min-width:150px}table.t
 <script>
 // 通信先：Apps Script。画面がGitHub Pagesにあるときは fetch、Apps Script上で開いたときは google.script.run
 // バージョン：直したら上げる（大きな機能追加は 1.x、小さな修正は 1.0.x）
-const VERSION = '2.24.0';
+const VERSION = '2.24.1';
 // 更新履歴（新しい順）。直すたびに VERSION を上げて、ここに1行足す
 const CHANGES = [
+  ['2.24.1', '12/20', 'ダッシュボードのコンタクト一覧を、横にスクロールせずに全部の列が見えるように。メンバー表の「未提出」は「レポート未提出」に変更'],
   ['2.24.0', '12/19', 'コンタクト一覧に人数と番号を表示。メールを仕上げるAIを、Claude・ChatGPT・Gemini・その他から各自が選べるように'],
   ['2.23.1', '12/19', '統合を待つ間にほかの画面へ移っても、統合が終わったときに画面が切り替わらないように'],
   ['2.23.0', '12/19', '名刺を取り込んだ直後に、登録済みの相手と重複していないか知らせる。その場で統合するか、別人として残すかを選べる'],
@@ -617,7 +624,7 @@ function renderDash(d) {
       <div style="display:flex;flex-direction:column;gap:20px">
         <div class="panel"><h3>チームのアクション（2週間以内）</h3>
           ${d.actions.map(a => `<div class="line"><span>${esc(a.company)} ${esc(a.name)}<br><small class="note">${esc(a.next)}・担当 ${esc(a.by)}</small></span><span class="pillc ${a.late ? 'ng' : 'gray'}">${a.due ? esc(a.due.slice(5).replace('-', '/')) : '期限なし'}</span></div>`).join('') || '<p class="note">予定されているアクションはありません</p>'}</div>
-        <div class="panel"><h3>メンバー</h3><table class="t"><tr><th>名前</th><th>名刺</th><th>承認待ち</th><th>期限超過</th><th>未提出</th></tr>
+        <div class="panel"><h3>メンバー</h3><table class="t mem"><tr><th>名前</th><th>名刺</th><th>承認待ち</th><th>期限超過</th><th>レポート<br>未提出</th></tr>
           ${d.people.map(p => `<tr><td>${esc(p.name)}</td><td class="n">${p.cards}</td><td class="n">${p.drafts || 0}</td>
             <td class="n">${p.late ? `<span class="pillc ng">${p.late}</span>` : 0}</td><td class="n">${p.owed ? `<span class="pillc mid">${p.owed}</span>` : 0}</td></tr>`).join('')}</table></div>
       </div>
