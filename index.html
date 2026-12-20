@@ -260,6 +260,8 @@ table.mem th,table.mem td{padding-left:5px;padding-right:5px}table.mem td:first-
 table.mini{table-layout:fixed}table.mini th{padding:8px 5px}table.mini td{padding:9px 5px}
 table.mini select,table.mini input:not([type=checkbox]){width:100%!important;min-width:0!important;padding:0 8px!important}
 table.mini th:nth-child(1){width:34px}table.mini th:nth-child(2){width:54px}table.mini th:nth-child(4){width:108px}table.mini th:nth-child(5){width:122px}table.mini th:nth-child(6){width:134px}table.mini th:nth-child(7){width:38px}table.mini th:nth-child(8){width:72px}
+/* コンタクト一覧（全列）：狭いウインドウでは列をつぶさず横スクロール */
+table.full{min-width:1100px}table.full th:nth-child(8){width:96px}table.full th:nth-child(9){width:68px}table.full th:nth-child(10){width:120px}table.full th:nth-child(11){width:140px}table.full th:nth-child(12){width:94px}
 table.t td.no,.no{color:var(--sub);font-size:13px;font-weight:400;font-variant-numeric:tabular-nums}.no{margin-right:8px}.cnt{font-size:22px;font-weight:700;color:var(--ink)}
 @media (max-width:1200px){.cols{grid-template-columns:minmax(0,1fr)}}
 @media (max-width:1100px){.kpis{grid-template-columns:repeat(3,minmax(0,1fr))}}
@@ -273,9 +275,10 @@ table.t td.no,.no{color:var(--sub);font-size:13px;font-weight:400;font-variant-n
 <script>
 // 通信先：Apps Script。画面がGitHub Pagesにあるときは fetch、Apps Script上で開いたときは google.script.run
 // バージョン：直したら上げる（大きな機能追加は 1.x、小さな修正は 1.0.x）
-const VERSION = '2.27.0';
+const VERSION = '2.27.1';
 // 更新履歴（新しい順）。直すたびに VERSION を上げて、ここに1行足す
 const CHANGES = [
+  ['2.27.1', '12/20', 'パソコンのコンタクト一覧で「接点」の列がつぶれて縦書きになる不具合を修正。全部の列が横スクロールなしで見えるように（会った日と登録日は1列に統合）'],
   ['2.27.0', '12/20', '担当者を主担当（1人）と副担当（複数可）に分けて設定。「担当中」には副担当のコンタクトも表示。AIからも担当の指定・変更・絞り込みができるように'],
   ['2.26.1', '12/20', '設定の「AI連携」に、AIごとの接続方法を表示'],
   ['2.26.0', '12/20', 'イベント以外で知り合った人も登録できるように（接点を記録・名刺なしでも可）。Claude・ChatGPTなどのAIから新しいコンタクトを登録。ChatGPTとGeminiからも接続できるように'],
@@ -689,7 +692,7 @@ function leads(dash = false) {
     $('#lsum').innerHTML = !wide || dash ? n : `${n}　確度 S:${cnt('S')}・A:${cnt('A')}・B:${cnt('B')}・C:${cnt('C')}　期限超過 ${all.filter(late).length}件`;
     const dueTag = l => l.nextDone ? '<span class="pillc gray">完了</span>' : late(l) ? `<span class="pillc ng">${esc(l.due.slice(5).replace('-', '/'))} 期限超過</span>` : l.due ? `<span class="pillc mid">${esc(l.due.slice(5).replace('-', '/'))}まで</span>` : '';
     $('#llist').innerHTML = !ls.length ? (all.length ? '<p class="note">条件に一致するコンタクトはありません</p>' : '<p class="note">コンタクトがありません。「コンタクトを追加」または「名刺をスキャン」から登録できます</p>') : wide
-      ? `<div class="${dash ? '' : 'panel'}" style="overflow-x:auto"><table class="t${dash ? ' mini' : ''}"><tr><th>No.</th><th>確度</th><th>コンタクト</th><th>ステージ</th><th>ネクストアクション</th><th>期限</th><th>完了</th><th>担当</th>${dash ? '' : `<th>ステータス</th><th>注目ポイント</th><th>接点</th><th>会った日</th><th>登録日</th>`}</tr>${(dash ? ls.slice(0, 20) : ls).map((l, i) => `<tr data-l="${l.id}" style="${l.nextDone ? 'opacity:.5' : ''}">
+      ? `<div class="${dash ? '' : 'panel'}" style="overflow-x:auto"><table class="t mini${dash ? '' : ' full'}"><tr><th>No.</th><th>確度</th><th>コンタクト</th><th>ステージ</th><th>ネクストアクション</th><th>期限</th><th>完了</th><th>担当</th>${dash ? '' : `<th>ステータス</th><th>注目ポイント</th><th>接点</th><th>会った日<br>登録日</th>`}</tr>${(dash ? ls.slice(0, 20) : ls).map((l, i) => `<tr data-l="${l.id}" style="${l.nextDone ? 'opacity:.5' : ''}">
           <td class="no">${i + 1}</td>
           <td><select class="lrank" aria-label="確度" style="height:36px;font-size:15px;font-weight:800;padding:0 26px 0 10px;width:70px"><option value="">−</option>${RANKS.map(r => `<option ${r === l.rank ? 'selected' : ''}>${r}</option>`).join('')}</select></td>
           <td><a href="#" onclick="contact('${l.id}','${dash ? 'home()' : 'leads()'}');return false" style="color:inherit;text-decoration:none"><b>${esc(l.company || '会社名未取得')}</b><br>${esc(l.name)}</a></td>
@@ -698,8 +701,8 @@ function leads(dash = false) {
           <td><input type="date" class="ldue" value="${esc(l.due)}" aria-label="期限" style="height:36px;min-width:140px;font-size:14px;padding:0 10px;${late(l) ? 'color:var(--red)' : ''}"></td>
           <td><input type="checkbox" class="ldone" ${l.nextDone ? 'checked' : ''} aria-label="完了"></td>
           <td style="min-width:84px">${ownTxt(l.owners || [l.by])}</td>${dash ? '' : `<td>${STATUS[l.status] || ''}</td>
-          <td><input class="lhot" value="${esc(l.hot)}" placeholder="—" aria-label="注目ポイント" style="height:36px;min-width:160px;font-size:14px;padding:0 10px"></td>
-          <td>${esc(l.event || l.source || '—')}<br><small class="note">${esc(l.event ? l.date : l.place || '')}</small></td><td>${esc((l.metDate || '—').replace(/-/g, '/'))}</td><td>${l.createdAt ? jpFull(l.createdAt).split(' ')[0] : '—'}</td>`}</tr>`).join('')}</table></div>`
+          <td><input class="lhot" value="${esc(l.hot)}" placeholder="—" aria-label="注目ポイント" style="height:36px;font-size:14px"></td>
+          <td>${esc(l.event || l.source || '—')}<br><small class="note">${esc(l.event ? l.date : l.place || '')}</small></td><td>${esc((l.metDate || '—').replace(/-/g, '/'))}<br><small class="note">${l.createdAt ? jpFull(l.createdAt).split(' ')[0] : '—'}</small></td>`}</tr>`).join('')}</table></div>`
       : ls.map((l, i) => swRow(`<button class="item person" onclick="contact('${l.id}','leads()')">${l.rank ? `<span class="rk rk${l.rank} pr">${l.rank}</span>` : ''}<span class="no">${i + 1}</span>${esc(l.name || l.company || '氏名未取得')}
           <small>${esc([l.company, l.dept].filter(Boolean).join('　') || '会社名未設定')}</small>
           <small class="meta"><span class="st st${STAGES.indexOf(l.stage)}">${esc(l.stage)}</span>${!l.nextDone && l.next && l.next !== 'なし' ? `${esc(l.next)} ${dueTag(l)}` : ''}<span class="ev">${esc(l.event || l.source || '接点未設定')}${l.createdAt ? '・' + jpTime(l.createdAt).split(' ')[0] + '登録' : ''}</span></small></button>`,
