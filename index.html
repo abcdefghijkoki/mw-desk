@@ -273,9 +273,10 @@ table.t td.no,.no{color:var(--sub);font-size:13px;font-weight:400;font-variant-n
 <script>
 // 通信先：Apps Script。画面がGitHub Pagesにあるときは fetch、Apps Script上で開いたときは google.script.run
 // バージョン：直したら上げる（大きな機能追加は 1.x、小さな修正は 1.0.x）
-const VERSION = '2.24.1';
+const VERSION = '2.25.0';
 // 更新履歴（新しい順）。直すたびに VERSION を上げて、ここに1行足す
 const CHANGES = [
+  ['2.25.0', '12/20', 'イベントの参加メンバーを後から変更できるように。イベントレポートは任意になり、未提出の表示を廃止'],
   ['2.24.1', '12/20', 'ダッシュボードのコンタクト一覧を、横にスクロールせずに全部の列が見えるように。メンバー表の「未提出」は「レポート未提出」に変更'],
   ['2.24.0', '12/19', 'コンタクト一覧に人数と番号を表示。メールを仕上げるAIを、Claude・ChatGPT・Gemini・その他から各自が選べるように'],
   ['2.23.1', '12/19', '統合を待つ間にほかの画面へ移っても、統合が終わったときに画面が切り替わらないように'],
@@ -619,14 +620,14 @@ function renderDash(d) {
         ${d.events.map(e => `<tr class="go" onclick="openEvent('${e.id}')"><td>${esc(e.date)}</td><td>${esc(e.name)}</td><td>${esc(e.heat)}</td>
           <td class="n">${e.cards}</td><td class="n">${e.target}</td><td class="n">${e.deep}</td>
           <td class="n">${e.drafts ? `<span class="pillc mid">${e.drafts}</span>` : 0}</td><td class="n">${e.sent}</td>
-          <td class="n">${e.reports}/${e.members.length}</td><td>${judge(e.judge)}</td><td>${e.slack ? '✓' : ''}</td></tr>`).join('') || '<tr><td colspan="11" class="note">まだありません</td></tr>'}
+          <td class="n">${e.reports ? e.reports + '件' : '—'}</td><td>${judge(e.judge)}</td><td>${e.slack ? '✓' : ''}</td></tr>`).join('') || '<tr><td colspan="11" class="note">まだありません</td></tr>'}
       </table></div><div class="panel" id="crm"></div></div>
       <div style="display:flex;flex-direction:column;gap:20px">
         <div class="panel"><h3>チームのアクション（2週間以内）</h3>
           ${d.actions.map(a => `<div class="line"><span>${esc(a.company)} ${esc(a.name)}<br><small class="note">${esc(a.next)}・担当 ${esc(a.by)}</small></span><span class="pillc ${a.late ? 'ng' : 'gray'}">${a.due ? esc(a.due.slice(5).replace('-', '/')) : '期限なし'}</span></div>`).join('') || '<p class="note">予定されているアクションはありません</p>'}</div>
-        <div class="panel"><h3>メンバー</h3><table class="t mem"><tr><th>名前</th><th>名刺</th><th>承認待ち</th><th>期限超過</th><th>レポート<br>未提出</th></tr>
+        <div class="panel"><h3>メンバー</h3><table class="t mem"><tr><th>名前</th><th>名刺</th><th>承認待ち</th><th>期限超過</th></tr>
           ${d.people.map(p => `<tr><td>${esc(p.name)}</td><td class="n">${p.cards}</td><td class="n">${p.drafts || 0}</td>
-            <td class="n">${p.late ? `<span class="pillc ng">${p.late}</span>` : 0}</td><td class="n">${p.owed ? `<span class="pillc mid">${p.owed}</span>` : 0}</td></tr>`).join('')}</table></div>
+            <td class="n">${p.late ? `<span class="pillc ng">${p.late}</span>` : 0}</td></tr>`).join('')}</table></div>
       </div>
       ${ver()}
     </div></div>`, true);
@@ -961,6 +962,9 @@ function renderEvent(keepScroll = false) {
     <div class="h2">イベントメモ</div>
     ${ev.memos.map((m, j) => `<div class="mrow">${m.by && m.by !== S.me ? '<div class="memo">' : `<button class="mdel" onclick="delMemo(${j})">削除</button><div class="memo" data-j="${j}">`}<span>${m.d ? esc(m.d.slice(5).replace('-', '/')) + '<br>' : ''}${esc(m.t)}</span><div><b style="display:block;font-size:13px;color:var(--sub)">${esc(m.by || '記入者不明')}${m.by === S.me ? '（自分）' : ''}</b>${esc(m.text)}</div></div></div>`).join('')}
     <div class="add"><input id="memo" placeholder="メモを入力"><button id="addm">追加</button></div>
+    ${ev.solo ? '' : `<div><div class="h2"><span>参加メンバー</span><span>タップで追加・解除</span></div>
+      <div class="pills" style="margin-top:12px" role="group" aria-label="参加メンバー">${(S.members || []).map(n => `<button type="button" class="pill mb ${ev.members.includes(n) ? 'on' : ''}" data-n="${esc(n)}" aria-pressed="${ev.members.includes(n)}">${esc(n)}</button>`).join('')}</div></div>`}
+    ${ev.mode === 'db' && !ev.solo ? `<button class="btn2" onclick="report()" style="font-size:15px">イベントレポート（任意）${(ev.reports || {})[S.me] ? '・提出済み' : ''}</button>` : ''}
     ${ev.auto ? '' : `<button class="btn2" onclick="renameEv()" style="font-size:15px">イベント名を変更</button>`}
     <button class="danger" onclick="delEvent('${ev.id}')">イベントを削除</button>
   </main>${ev.mode === 'db' ? `<div class="foot"><span class="note">${ev.memos.length ? 'イベントメモをもとに、AIが確度・ステージ・アクションを更新します' : 'メモや音声から、AIがコンタクトごとに情報を整理します'}</span>${ev.memos.length
@@ -984,6 +988,7 @@ function renderEvent(keepScroll = false) {
       () => { S.ev.memos = S.ev.memos.filter(x => x !== m); renderEvent(true); });
   };
   keep('ev:' + id, '#memo');
+  document.querySelectorAll('.pill.mb').forEach(b => b.onclick = () => setMember(b.dataset.n));
   $('#addm').onclick = addMemo;
   $('#memo').onkeydown = e => { if (e.key === 'Enter' && !e.isComposing) addMemo(); };
   $('#up').onchange = e => { const files = [...e.target.files]; e.target.value = ''; if (files.length) enqueue(id, files); };
@@ -1315,6 +1320,16 @@ async function doImport(k, files) {
 }
 
 // イベント名・日付を変える（「今日の名刺」に名前をつけるときも）
+// 参加メンバーの追加・解除（名刺を登録した人は外せない。サーバーでも確かめる）
+async function setMember(n) {
+  const ev = S.ev, on = !ev.members.includes(n), self = n === S.me, scr = SCR;
+  if (!on && ev.members.length < 2) return toast('参加メンバーは1人以上必要です');
+  if (!on && self && !await sheet('このイベントから外れますか？', 'スマホのホームのイベント一覧に表示されなくなります。', '外れる', true)) return;
+  if (scr !== SCR) return;
+  const set = v => { ev.members = v ? [...ev.members.filter(x => x !== n), n] : ev.members.filter(x => x !== n); cacheEv(); if (S.ev === ev && $('.pill.mb')) renderEvent(true); };
+  haptic(); set(on);
+  bg(ready(ev.id).then(() => run('api_setMember', ev.id, n, on)).then(() => { cdel('home'); cdel('dash'); if (self && !on && S.ev === ev && $('.pill.mb')) home(); }), () => set(!on));
+}
 async function renameEv() {
   const ev = S.ev, name = prompt('イベント名（例：Tech GALA）', ev.auto ? '' : ev.name);
   if (name == null || !name.trim()) return;
@@ -1465,7 +1480,7 @@ function steps(ev, cards) {
   if (ev.slack) st.push(ev.slackTs ? ['Slack共有', '投稿済み', ''] : ['Slack共有', '内容を確認して投稿', 'parent()']);
   if (ev.sokuho) st.push(ev.sokuho.by ? ['現地速報', `${esc(ev.sokuho.by)}さんが投稿済み`, ''] : ['現地速報', ev.slackTs ? '写真と会場の様子を共有' : 'Slack共有後に投稿できます', ev.slackTs ? 'sokuho()' : '']);
   const rep = (ev.reports || {})[S.me];
-  st.push(['イベントレポート', rep ? '提出済み（編集可）' : cards.some(c => c.status === 'draft') ? 'メールの承認後に作成できます' : '実績は自動集計', 'report()']);
+  st.push(['イベントレポート（任意）', rep ? '提出済み（編集可）' : cards.some(c => c.status === 'draft') ? 'メールの承認後に作成できます' : '実績は自動集計', 'report()']);
   return `<div class="h2">ステップ</div>` + st.map(([t, d, fn]) => fn
     ? `<button class="item" onclick="${fn}">${t}<small>${d}</small></button>`
     : `<div class="item" style="color:var(--sub)">${t}<small>${d}</small></div>`).join('');
@@ -1785,7 +1800,7 @@ function done() {
       <button class="btn2" style="color:var(--red);margin-top:14px" onclick="cancelAll()">予約をすべて取り消す</button></div>` : ''}
     ${sent.length ? `<span class="note">送信済み ${sent.length}件</span>` : ''}
     <span class="note">名刺 ${S.contacts.length}枚・写真 ${ev.photos}枚は、まもなく Drive のイベントフォルダに整理されます</span>
-  </main><div class="foot"><button class="btn" onclick="report()">レポートを作成</button><button class="btn2" onclick="home()">ホームへ</button></div>`);
+  </main><div class="foot"><button class="btn" onclick="home()">ホームへ</button><button class="btn2" onclick="report()">レポートを作成（任意）</button></div>`);
 }
 // 送信タイミングを変える（自分の承認済みメールにまとめて）
 async function setSend(mode) {
